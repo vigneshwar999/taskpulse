@@ -11,9 +11,9 @@ const description = "See whether Primus is working right now, which tasks finish
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: "TaskPulse: is Primus working right now?", template: "%s | TaskPulse" },
+  title: { default: "TaskPulse for Primus: is it working right now?", template: "%s | TaskPulse for Primus" },
   description,
-  openGraph: { title: "TaskPulse: is Primus working right now?", description, type: "website" },
+  openGraph: { title: "TaskPulse for Primus: is it working right now?", description, type: "website" },
   twitter: { card: "summary_large_image" },
 };
 

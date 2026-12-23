@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "TaskPulse: is Primus working right now?";
+export const alt = "TaskPulse for Primus: is it working right now?";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -10,7 +10,7 @@ export default function Image() {
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#0b5a8a", color: "#fff", padding: 72 }}>
-        <div style={{ display: "flex", fontSize: 40, fontWeight: 700 }}>TaskPulse</div>
+        <div style={{ display: "flex", fontSize: 40, fontWeight: 700 }}>TaskPulse for Primus</div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 92, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>Is Primus working right now?</div>
           <div style={{ display: "flex", fontSize: 34, marginTop: 24, opacity: 0.92 }}>Live status, which tasks finish, and what happened to yours.</div>

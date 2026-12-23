@@ -1,6 +1,8 @@
-# TaskPulse
+# TaskPulse for Primus
 
 **Is Primus working right now, which tasks finish, and what happened to yours?**
+
+**Live: [taskpulse-wine.vercel.app](https://taskpulse-wine.vercel.app)**
 
 An unofficial community tool for people who use [Primus](https://primuslabs.xyz/) zkTLS tasks, and for people who build on them. No login, no wallet connection, no keys.
 
