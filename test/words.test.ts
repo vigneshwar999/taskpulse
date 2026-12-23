@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duration, endedSince, eth, inline, isAddress, percent, seconds, taskName } from "../lib/words.ts";
+import { duration, endedSince, eth, explain, inline, isAddress, percent, seconds, taskName } from "../lib/words.ts";
 import { TASK_ABI } from "../lib/chain.ts";
 import { decodeFunctionResult, encodeAbiParameters, toEventSelector } from "viem";
 
@@ -41,4 +41,14 @@ describe("records behind the live check", () => {
   it("changes nothing when the live check failed or the stop is already closed", () => {
     expect([endedSince(stop("refusing"), live("unknown", null)), endedSince(stop("refusing"), undefined), endedSince(stop("refusing", 5), live("working", true, 5))]).toEqual([false, false, false]);
   });
+});
+
+describe("the words for a weak spell", () => {
+  const live = (state: "quiet" | "struggling", r: object) => ({ chain: "base" as const, state, accepts: true, checkedAt: 10_000, reason: "", recent: { since: 0, sent: 60, finished: 0, justFinished: 0, waiting: 0, missedInARow: 0, stopped: false, low: true, struggling: false, ...r } });
+  it("mentions tasks that just finished after a long run of misses", () => {
+    const s = explain(live("quiet", { justFinished: 3 }));
+    expect(s).toContain("3 tasks finished in the last 15 minutes");
+    expect(s).not.toContain("got no result");
+  });
+  it("gives the counts and what is usual", () => expect(explain(live("struggling", { finished: 30 }))).toMatch(/^Only 30 of 60 tasks finished .* about 8 in 10 finish/));
 });

@@ -68,6 +68,7 @@ export function explain(s: LiveStatus): string {
       return `Only ${r!.finished} of ${r!.sent} tasks finished in the last ${span}. Usually about ${USUAL[s.chain]} finish. Many wallets and task types are affected. If a task fails, you have to claim its fee back.`;
     case "quiet":
       if (r!.low && r!.finished > 0) return `Only ${r!.finished} of ${r!.sent} tasks finished in the last ${span}. That is low, but it comes from too few tasks, wallets or task types to say whether Primus is at fault.`;
+      if (r!.sent >= 20 && r!.finished === 0 && r!.justFinished > 0) return `${r!.justFinished} task${r!.justFinished === 1 ? "" : "s"} finished in the last 15 minutes, but none of the ${r!.sent} before that did. It is too early to say Primus is back.`;
       if (r!.sent >= 20 && r!.finished === 0) return `The last ${r!.sent} tasks got no result, but they came from one wallet or one short burst, so we can’t say whether Primus is at fault.`;
       return r!.sent === 0 ? `No tasks were sent in the last ${span}, so we can’t say whether they finish.` : `Only ${r!.sent} tasks in the last ${span}, too few to say whether they finish.`;
     default:
