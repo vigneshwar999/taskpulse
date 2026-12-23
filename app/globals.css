@@ -23,7 +23,7 @@ nav a:hover { background: var(--sand); } nav a:hover i { background: #fff; }
 nav a[aria-current] { background: var(--ink); color: #fff; font-weight: 650; } nav a[aria-current] i { background: #fff; }
 .checked { margin-top: auto; padding: 0 8px; font-size: 14.5px; line-height: 1.4; color: var(--soft); }
 
-.page { padding: 22px 24px 32px; display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 1168px; }
+.page { padding: 22px 24px 32px; display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 1480px; margin-inline: auto; }
 main, .stack { display: grid; gap: 16px; align-content: start; }
 footer { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; gap: 8px 40px; justify-content: space-between; font-size: 15px; color: var(--soft); } footer a { margin-inline-end: 16px; }
 .card, .tile { background: var(--card); border: 1px solid var(--edge); border-radius: 16px; }
