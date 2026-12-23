@@ -25,7 +25,7 @@ It matters in a normal week too: in the 7 days before the stop, 10,993 tasks wer
 ## How it decides
 
 1. **Would it take a task?** A simulated `submitTask` call. Nothing is sent or paid. If the contract refuses, the state is *Not taking tasks* and its own message is shown.
-2. **Do tasks finish?** Tasks past the contract's 15-minute limit are matched to `ReportResult` events. 20 or more in a row with no result, from at least two wallets and spread over half an hour, means *Not finishing*. (One script sending a quick burst once looked like a stop; it no longer does.) One recent result means *Working*. Fewer tasks than that means *too few to say*.
+2. **Do tasks finish?** Tasks past the contract's 15-minute limit are matched to `ReportResult` events. 20 or more in a row with no result, from at least two wallets and spread over half an hour, means *Not finishing*. (One script sending a quick burst once looked like a stop; it no longer does.) One recent result means *Working*. Fewer tasks than that means *too few to say*. A stop already in the records stays open until a task finishes, even if only one wallet is still trying; blocks newer than the records are read to be sure, up to about a day.
 3. **Do enough finish?** Fewer than 6 in 10, out of 50 or more tasks older than 15 minutes, means *Struggling*. The misses must come from at least five wallets, with no single wallet or task type behind more than half, over at least half an hour. If 20 or more tasks show a low rate without all of that, the state is grey, not green.
 4. **If the public servers do not answer**, it says *Can't tell*. It never guesses.
 
@@ -65,7 +65,7 @@ pnpm test && pnpm typecheck
 pnpm collect public/data       # refresh the bundled data, about a minute
 ```
 
-`.github/workflows/data.yml` runs the collector about every 30 minutes and publishes to the `data` branch as a single commit. The site uses that branch when it is newer than the bundled copy. No secrets are needed.
+`.github/workflows/data.yml` runs the collector on a schedule (twice an hour is requested; GitHub may run it less often) and publishes to the `data` branch as a single commit. The site uses that branch when it is newer than the bundled copy. No secrets are needed.
 
 ```
 lib/chain.ts     contract calls and events

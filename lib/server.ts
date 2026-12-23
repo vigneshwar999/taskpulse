@@ -7,7 +7,7 @@ import { STATE_SHORT, openStop } from "./words.ts";
 export const CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=120";
 
 export async function report(key: ChainKey, origin: string) {
-  const [live, data] = await Promise.all([liveStatus(key), loadSummary(key, origin)]);
+  const [live, data] = await Promise.all([liveStatus(key, origin), loadSummary(key, origin)]);
   const stop = openStop(live.state, data?.summary ?? null);
   const iso = (t: number) => new Date(t * 1000).toISOString();
   return {

@@ -12,7 +12,7 @@ const STATES: [string, string][] = [
   ["working", "New tasks are accepted and recent ones finish."],
   ["struggling", "Tasks are accepted, but fewer than 6 in 10 finished, out of 50 or more, across many wallets and task types."],
   ["refusing", "The contract turns new tasks away. Its own message is in “reason”."],
-  ["not-finishing", "Tasks are accepted and charged, but the last 20 or more, from at least two wallets over half an hour, got no result."],
+  ["not-finishing", "Tasks are accepted and charged, but the last 20 or more, from at least two wallets over half an hour, got no result. It stays this way until a task finishes."],
   ["quiet", "Tasks are accepted, but there is too little to say if they finish."],
   ["unknown", "The blockchain servers did not answer. This says nothing about Primus."],
 ];
@@ -44,7 +44,7 @@ if (status["base-sepolia"].state !== "working") {
         <li>We read the latest tasks and count which ones have a result. A task has 15 minutes, the contract’s own limit, before it counts as unfinished.</li>
         <li>Task figures come from public records, and are published only when our total equals the contract’s own counter.</li>
       </ol>
-      <p>Contracts: {CHAIN_KEYS.map((k, i) => <span key={k}>{i > 0 && ", "}<a href={`${CHAINS[k].explorer}/address/${CHAINS[k].tasks}`}>{CHAINS[k].name}</a></span>)}. Raw figures: <a href={`${DATA_URL}/base/summary.json`}>summary.json</a>, refreshed about every 30 minutes.</p>
+      <p>Contracts: {CHAIN_KEYS.map((k, i) => <span key={k}>{i > 0 && ", "}<a href={`${CHAINS[k].explorer}/address/${CHAINS[k].tasks}`}>{CHAINS[k].name}</a></span>)}. Raw figures: <a href={`${DATA_URL}/base/summary.json`}>summary.json</a>. The file says when it was last refreshed.</p>
 
       <h2>Limits</h2>
       <ul>

@@ -61,7 +61,7 @@ export function explain(s: LiveStatus): string {
     case "refusing":
       return `We asked the Primus contract if it would accept a new task. It answered “${s.reason}”. A task sent now would fail.`;
     case "not-finishing":
-      return `The contract still accepts tasks and their fees, but the last ${r!.missedInARow} tasks got no result.`;
+      return `The contract still accepts tasks and their fees, but ${r!.missedInARow === 1 ? "the last task" : `the last ${r!.missedInARow} tasks`} got no result.`;
     case "working":
       return r!.sent === 0 ? `${r!.justFinished} task${r!.justFinished === 1 ? "" : "s"} finished in the last 15 minutes.` : `${r!.finished} of ${r!.sent} tasks finished in the last ${span}.`;
     case "struggling":

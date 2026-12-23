@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 
 const COLOR: Record<State, string> = { working: "#0a6b3d", struggling: "#6e5a00", refusing: "#a8231b", "not-finishing": "#8a4a00", quiet: "#3d4c57", unknown: "#3d4c57" };
 
-export async function GET(_: Request, { params }: { params: Promise<{ file: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ file: string }> }) {
   const key = (await params).file.replace(/\.svg$/, "") as ChainKey;
   if (!CHAIN_KEYS.includes(key)) return new Response("Use base.svg or base-sepolia.svg", { status: 404 });
-  const { state } = await liveStatus(key);
+  const { state } = await liveStatus(key, new URL(req.url).origin);
   const left = `Primus on ${CHAIN_NAME[key]}`;
   const right = STATE_SHORT[state];
   const a = Math.round(left.length * 6.7 + 18);

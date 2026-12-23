@@ -2,7 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fromShard, findNoResults, type Shard, type Task } from "../lib/model.ts";
 import { confirmRefusals, type Ask } from "../lib/refusals.ts";
-import { decide, summarise } from "../lib/status.ts";
+import { MAX_LOG_RANGE, type ChainEvent } from "../lib/chain.ts";
+import { MAX_BRIDGE, decide, stopStillOpen, summarise } from "../lib/status.ts";
 
 const T0 = 1_800_000_000;
 const DAY = 86_400;
@@ -48,6 +49,43 @@ describe("a refusal, then recovery", () => {
     const known = { kind: "refusing" as const, from: stopAt, to: null, tasks: 0, wallets: 0 };
     expect((await confirmRefusals(before, T0, backAt, { stops: [known], quiet: [] }, broken)).stops).toEqual([known]);
     expect((await confirmRefusals(before, T0, backAt, null, broken)).stops).toEqual([]);
+  });
+});
+
+describe("a no-results stop that only one wallet still tests", () => {
+  const now = T0 + 9000;
+  const one = (sent: number, done = 0): Task => ({ id: `o${n++}`, who: "0xa", type: "t", sent, done, returned: 0 });
+  const missed = Array.from({ length: 73 }, (_, i) => one(T0 + i * 100));
+  const records = (to: number | null, toBlock = 100_000) => ({ stops: [{ kind: "no-results" as const, from: T0 - DAY, to, tasks: 749, wallets: 5 }], coverage: { fromBlock: 0, toBlock, from: 0, to: 0 } });
+  const reader = (evs: ChainEvent[] = []) => { const calls: [number, number][] = []; return { calls, read: async (a: number, b: number) => { calls.push([a, b]); return evs; } }; };
+
+  it("is grey without records and a stop with them", () => {
+    const r = summarise(missed, T0, now);
+    expect([r.stopped, decide(true, r), decide(true, r, true)]).toEqual([false, "quiet", "not-finishing"]);
+  });
+  it("ends as soon as one task finishes, and says nothing when nobody tries", () => {
+    expect(decide(true, summarise([...missed, one(now - 60, now - 30)], T0, now), true)).not.toBe("not-finishing");
+    expect(decide(true, summarise([], T0, now), true)).toBe("quiet");
+    expect(decide(false, summarise(missed, T0, now), true)).toBe("refusing");
+  });
+  it("needs an open stop in the records", async () => {
+    expect(await stopStillOpen(null, 100_000, reader().read)).toBe(false);
+    expect(await stopStillOpen(records(T0), 100_000, reader().read)).toBe(false);
+    expect(await stopStillOpen(records(null), 90_000, reader().read)).toBe(true);
+  });
+  it("reads every block between old records and the live check, once", async () => {
+    const r = reader();
+    expect(await stopStillOpen(records(null), 220_001, r.read)).toBe(true);
+    expect(r.calls).toEqual([[100_001, 150_000], [150_001, 200_000], [200_001, 220_000]]);
+    const again = reader();
+    await stopStillOpen(records(null), 220_300, again.read, 270_000);
+    expect(again.calls).toEqual([]);
+  });
+  it("gives up when a result is found in between, or the gap is too long", async () => {
+    expect(await stopStillOpen(records(null), 120_000, reader([{ kind: "result", id: "0x1", at: T0 }]).read)).toBe(false);
+    const far = reader();
+    expect(await stopStillOpen(records(null), 100_002 + MAX_BRIDGE * MAX_LOG_RANGE, far.read)).toBe(false);
+    expect(far.calls).toEqual([]);
   });
 });
 
