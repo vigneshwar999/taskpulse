@@ -1,0 +1,91 @@
+import names from "./task-names.json" with { type: "json" };
+import type { ChainKey } from "./chain.ts";
+import type { LiveStatus, State } from "./status.ts";
+import type { Stop, Summary } from "./model.ts";
+
+const NAMES = names.tasks as Record<string, { app: string; task: string }>;
+
+export const NAMED_TYPES = Object.keys(NAMES);
+export const NAMES_READ_ON = names.readOn;
+
+export function taskName(type: string): { app: string; task: string } {
+  if (NAMES[type]) return NAMES[type];
+  if (type === "") return { app: "No task name", task: "Sent without a type, so not from a named points task" };
+  return { app: "Unnamed task", task: type.slice(0, 8) };
+}
+
+/** "CapCut video creation count", keeping words such as KYC and PnL as they are. */
+export function inline(type: string): string {
+  const { app, task } = taskName(type);
+  return `${app} ${/^[A-Z][a-z]/.test(task) ? task[0]!.toLowerCase() + task.slice(1) : task}`;
+}
+
+export const CHAIN_NAME: Record<ChainKey, string> = { base: "Base", "base-sepolia": "Base Sepolia" };
+
+export const STATE_TITLE: Record<State, string> = {
+  working: "Primus is working",
+  refusing: "Primus is not taking tasks",
+  "not-finishing": "Primus takes tasks but none are finishing",
+  quiet: "Primus is taking tasks",
+  unknown: "Can’t tell right now",
+};
+
+export const STATE_SHORT: Record<State, string> = {
+  working: "Working",
+  refusing: "Not taking tasks",
+  "not-finishing": "Not finishing tasks",
+  quiet: "Taking tasks",
+  unknown: "Can’t tell",
+};
+
+export function openStop(state: State, s: Summary | null): Stop | null {
+  const kind = state === "refusing" ? "refusing" : state === "not-finishing" ? "no-results" : null;
+  return (kind && s?.stops.find((x) => x.kind === kind && x.to === null)) || null;
+}
+
+export function explain(s: LiveStatus): string {
+  const r = s.recent;
+  const span = r ? duration(s.checkedAt - r.since) : "";
+  switch (s.state) {
+    case "refusing":
+      return `We asked the Primus contract if it would accept a new task. It answered “${s.reason}”. A task sent now would fail.`;
+    case "not-finishing":
+      return `The contract still accepts tasks and their fees, but the last ${r!.missedInARow} tasks got no result.`;
+    case "working":
+      return `${r!.finished} of ${r!.sent} tasks finished in the last ${span}.`;
+    case "quiet":
+      return r!.sent === 0 ? `No tasks were sent in the last ${span}, so we can’t say whether they finish.` : `Only ${r!.sent} tasks in the last ${span}, too few to say whether they finish.`;
+    default:
+      return "The public blockchain servers did not answer. This says nothing about Primus itself.";
+  }
+}
+
+const UTC = { timeZone: "UTC" } as const;
+const DAY_FMT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...UTC });
+const TIME_FMT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...UTC });
+export const day = (t: number) => DAY_FMT.format(t * 1000);
+export const clock = (t: number) => TIME_FMT.format(t * 1000);
+export const moment = (t: number) => `${day(t)}, ${clock(t)} UTC`;
+
+export function duration(sec: number): string {
+  const m = Math.max(0, Math.round(sec / 60));
+  if (m < 1) return "less than a minute";
+  if (m < 60) return `${m} minute${m === 1 ? "" : "s"}`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return m % 60 && h < 6 ? `${h} h ${m % 60} min` : `${h} hour${h === 1 ? "" : "s"}`;
+  const d = Math.floor(h / 24);
+  return `${d} day${d === 1 ? "" : "s"}${h % 24 ? ` ${h % 24} h` : ""}`;
+}
+
+export const seconds = (s: number | null) => (s === null ? "–" : s < 100 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`);
+export const num = (n: number) => n.toLocaleString("en-GB");
+export const percent = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
+
+/** Wei to ETH without rounding small fees away. */
+export function eth(wei: bigint): string {
+  const s = wei.toString().padStart(19, "0");
+  const frac = s.slice(-18).replace(/0+$/, "");
+  return frac ? `${s.slice(0, -18)}.${frac}` : s.slice(0, -18);
+}
+
+export const isAddress = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());

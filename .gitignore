@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.vercel/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
+
+# notes that are not for publishing
+private/

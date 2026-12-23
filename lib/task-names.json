@@ -1,0 +1,130 @@
+{
+ "source": "https://points.primuslabs.xyz/ (public page code)",
+ "readOn": "2026-12-23",
+ "tasks": {
+  "8fdce361-34ee-4e95-94dc-6fd939c7a84c": {
+   "app": "Aster",
+   "task": "Last 30d PnL"
+  },
+  "5732cb97-42d0-49c6-8cce-f22b61508237": {
+   "app": "Binance",
+   "task": "KYC & VIP level"
+  },
+  "031720f6-5b78-405c-a91c-3b6efd1586ce": {
+   "app": "Binance",
+   "task": "PHA balance"
+  },
+  "171a3617-81dc-48c1-826c-48ffb53e237e": {
+   "app": "Bitget",
+   "task": "KYC & VIP level"
+  },
+  "73b831f5-9431-471d-a06c-f57566e2a8b5": {
+   "app": "Bybit",
+   "task": "KYC & VIP level"
+  },
+  "abf3b33d-06cc-453d-8a90-927d4e2827ba": {
+   "app": "CapCut",
+   "task": "Video creation count"
+  },
+  "21fe8864-4059-42a2-af78-73dedf01b2ba": {
+   "app": "Cursor",
+   "task": "Last 30d token usage"
+  },
+  "81ed2ecb-3f10-4280-9ed4-18ff5f68485e": {
+   "app": "DeepSeek",
+   "task": "Last 30d token usage"
+  },
+  "9c7c58d1-90bb-4311-b17a-b9ada8e3299e": {
+   "app": "Discord",
+   "task": "Active timezone"
+  },
+  "ed1c4ded-665e-41d3-a192-076f16e8d4e5": {
+   "app": "Dreamina",
+   "task": "Video creation count"
+  },
+  "0a6a0c38-c02b-4d48-9084-7b262750b9ae": {
+   "app": "fomo",
+   "task": "Last 30d PnL"
+  },
+  "865e6e7d-404c-431d-a762-52b3feab892a": {
+   "app": "GitHub",
+   "task": "Last year contributions"
+  },
+  "b9c13528-7cd2-4fd7-b490-00885b968d70": {
+   "app": "GitHub",
+   "task": "Project group participation"
+  },
+  "38396d71-242d-49da-a1aa-0affc3f70eaf": {
+   "app": "GitHub",
+   "task": "Account username"
+  },
+  "0385fbd1-a652-48ea-924a-52e4d81f7c9c": {
+   "app": "Google",
+   "task": "Account email"
+  },
+  "b67a9894-f3b3-4fd2-ba32-0097e83d4514": {
+   "app": "Hailuo",
+   "task": "Video creation count"
+  },
+  "801a0cae-c21d-4063-91c6-fb58687c9d30": {
+   "app": "Hyperliquid",
+   "task": "Last 30d PnL"
+  },
+  "a87deb8c-32c7-41c7-ac69-60bad0e35a38": {
+   "app": "LinkedIn",
+   "task": "Location & remote availability"
+  },
+  "c70222ca-5691-4b13-85f2-9a38d1a00c65": {
+   "app": "LinkedIn",
+   "task": "Account email"
+  },
+  "52167341-a507-4bd3-804f-9fcb105cbeeb": {
+   "app": "Luma",
+   "task": "Attended events"
+  },
+  "1bfd0a5c-185b-4e3e-b6ec-565232899005": {
+   "app": "Luma",
+   "task": "Account email"
+  },
+  "76bb1bcd-ee5b-40b4-8f46-3b8fc95aa6f4": {
+   "app": "MiniMax",
+   "task": "Last 30d token usage"
+  },
+  "e9245605-a396-43b8-9f97-85a61fdfce64": {
+   "app": "Naver",
+   "task": "Account ID"
+  },
+  "5f02e790-81aa-4896-8bf6-c81653a99d50": {
+   "app": "OKX",
+   "task": "KYC & VIP level"
+  },
+  "9c9433aa-f187-438c-a2f8-def2a18d90b2": {
+   "app": "OpenAI",
+   "task": "Last 30d message count"
+  },
+  "9a93aeeb-99b0-4d5e-a49a-e71c7ddbd5bd": {
+   "app": "Polymarket",
+   "task": "Last 30d PnL"
+  },
+  "be6b4aaa-cc05-431e-b304-75e99a4868fc": {
+   "app": "Spotify",
+   "task": "Account ID"
+  },
+  "2b22c9f8-686d-4482-a0cf-c9c43c1181ad": {
+   "app": "TikTok",
+   "task": "Account username"
+  },
+  "c11b7997-dcfe-40a1-9770-ddb0c27355f1": {
+   "app": "Veed",
+   "task": "Video creation count"
+  },
+  "7de4dd42-e1e0-412e-be9c-b492e6d1d648": {
+   "app": "X",
+   "task": "Followers"
+  },
+  "2e3160ae-8b1e-45e3-8c59-426366278b9d": {
+   "app": "X",
+   "task": "Account username"
+  }
+ }
+}

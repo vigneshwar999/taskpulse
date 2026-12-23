@@ -1,0 +1,216 @@
+import type { ChainEvent, ChainKey } from "./chain.ts";
+
+/** Primus's contract gives a task 15 minutes. Before that it is still waiting, not unfinished. */
+export const TASK_TIMEOUT = 900;
+/** Below this many tasks we show the count but no percentage. */
+export const MIN_SAMPLE = 20;
+
+const HOUR = 3600;
+const DAY = 86_400;
+
+/** Times are unix seconds. 0 means it has not happened. */
+export interface Task {
+  id: string;
+  who: string;
+  type: string;
+  sent: number;
+  done: number;
+  returned: number;
+}
+
+export type Outcome = "finished" | "waiting" | "unfinished" | "fee-returned";
+
+export function outcome(t: Task, now: number): Outcome {
+  if (t.done) return "finished";
+  if (t.returned) return "fee-returned";
+  return now - t.sent < TASK_TIMEOUT ? "waiting" : "unfinished";
+}
+
+export const isSettled = (t: Task, now: number) => outcome(t, now) !== "waiting";
+
+/** Adds events to a task map. Results for tasks sent before our records are ignored. */
+export function applyEvents(tasks: Map<string, Task>, evs: ChainEvent[]): void {
+  for (const e of evs) if (e.kind === "sent" && !tasks.has(e.id)) tasks.set(e.id, { id: e.id, who: e.who, type: e.type, sent: e.at, done: 0, returned: 0 });
+  for (const e of evs) {
+    if (e.kind === "result") {
+      const t = tasks.get(e.id);
+      if (t && (!t.done || e.at < t.done)) t.done = e.at;
+    } else if (e.kind === "returned") {
+      for (const id of e.ids) {
+        const t = tasks.get(id);
+        if (t && !t.returned) t.returned = e.at;
+      }
+    }
+  }
+}
+
+export interface TypeStat {
+  type: string;
+  sent: number;
+  finished: number;
+  /** Median seconds from sending to result, finished tasks only. */
+  seconds: number | null;
+  wallets: number;
+}
+
+export function median(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+export function byType(tasks: Task[], from: number, to: number, now: number): TypeStat[] {
+  const m = new Map<string, { sent: number; finished: number; secs: number[]; who: Set<string> }>();
+  for (const t of tasks) {
+    if (t.sent < from || t.sent > to || !isSettled(t, now)) continue;
+    let s = m.get(t.type);
+    if (!s) m.set(t.type, (s = { sent: 0, finished: 0, secs: [], who: new Set() }));
+    s.sent++;
+    s.who.add(t.who);
+    if (t.done) {
+      s.finished++;
+      s.secs.push(Math.max(0, t.done - t.sent));
+    }
+  }
+  return [...m].map(([type, s]) => ({ type, sent: s.sent, finished: s.finished, seconds: median(s.secs), wallets: s.who.size })).sort((a, b) => b.sent - a.sent);
+}
+
+/** One row per hour with activity: [hour start, sent, finished]. Waiting tasks are left out. */
+export function byHour(tasks: Task[], now: number): [number, number, number][] {
+  const m = new Map<number, [number, number, number]>();
+  for (const t of tasks) {
+    if (!isSettled(t, now)) continue;
+    const h = t.sent - (t.sent % HOUR);
+    let r = m.get(h);
+    if (!r) m.set(h, (r = [h, 0, 0]));
+    r[1]++;
+    if (t.done) r[2]++;
+  }
+  return [...m.values()].sort((a, b) => a[0] - b[0]);
+}
+
+export interface Stop {
+  /** refusing: the contract turned new tasks away. no-results: it took them and none finished. */
+  kind: "refusing" | "no-results";
+  from: number;
+  /** null while it is still going on. */
+  to: number | null;
+  /** no-results only: tasks sent in that time, none finished. */
+  tasks: number;
+}
+
+/** A long silence. On its own it proves nothing: the contract must be asked whether it was refusing. */
+export interface Gap {
+  from: number;
+  to: number | null;
+}
+
+/** Index of the first item greater than x in a sorted list. */
+function upper(xs: number[], x: number): number {
+  let lo = 0;
+  let hi = xs.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (xs[m]! <= x) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+
+/** At least an hour with no new task, when the recent pace would have brought 20 or more. */
+export function findGaps(tasks: Task[], start: number, now: number): Gap[] {
+  const out: Gap[] = [];
+  const sent = tasks.map((t) => t.sent).sort((a, b) => a - b);
+  for (let i = 0; i < sent.length; i++) {
+    const a = sent[i]!;
+    const next = sent[i + 1];
+    const gap = (next ?? now) - a;
+    if (gap < HOUR || a - start < DAY) continue;
+    const count = (span: number) => i + 1 - upper(sent, a - span);
+    const perSecond = Math.min(count(6 * HOUR) / (6 * HOUR), count(DAY) / DAY);
+    if (perSecond * gap >= MIN_SAMPLE) out.push({ from: a, to: next ?? null });
+  }
+  return out;
+}
+
+/** 20 or more tasks in a row, each past its 15 minutes, with no result at all. */
+export function findNoResults(tasks: Task[], now: number): Stop[] {
+  const out: Stop[] = [];
+  const results = tasks.filter((t) => t.done).map((t) => t.done).sort((a, b) => a - b);
+  const failed = tasks.filter((t) => !t.done && now - t.sent >= TASK_TIMEOUT).map((t) => t.sent).sort((a, b) => a - b);
+  for (let i = 0; i < results.length; i++) {
+    const a = results[i]!;
+    const next = results[i + 1];
+    const n = upper(failed, next === undefined ? now : next - 1) - upper(failed, a);
+    if (n >= MIN_SAMPLE) out.push({ kind: "no-results", from: a, to: next ?? null, tasks: n });
+  }
+  return out;
+}
+
+export interface Board {
+  from: number;
+  to: number;
+  sent: number;
+  finished: number;
+  wallets: number;
+  types: TypeStat[];
+}
+
+export interface Summary {
+  chain: ChainKey;
+  generatedAt: number;
+  coverage: { fromBlock: number; toBlock: number; from: number; to: number };
+  /** The contract's own counter over the same blocks. It must equal the tasks we read. */
+  counter: { start: number; end: number; read: number };
+  lastSent: number;
+  lastResult: number;
+  /** Both windows end at the newest task, so a stop does not empty the board. */
+  boards: { "24h": Board; "7d": Board };
+  hours: [number, number, number][];
+  stops: Stop[];
+  /** Long silences already checked where the contract was still taking tasks. */
+  quiet: number[];
+}
+
+export function board(tasks: Task[], span: number, now: number): Board {
+  const newest = tasks.reduce((m, t) => (isSettled(t, now) && t.sent > m ? t.sent : m), 0);
+  const from = newest - span;
+  const inside = tasks.filter((t) => t.sent >= from && t.sent <= newest && isSettled(t, now));
+  return {
+    from,
+    to: newest,
+    sent: inside.length,
+    finished: inside.filter((t) => t.done).length,
+    wallets: new Set(inside.map((t) => t.who)).size,
+    types: byType(inside, from, newest, now),
+  };
+}
+
+/** One file per wallet group: address -> [id, type index, sent, done, returned]. */
+export interface Shard {
+  types: string[];
+  wallets: Record<string, [string, number, number, number, number][]>;
+}
+
+export const shardOf = (address: string) => address.toLowerCase().slice(-2);
+
+export function toShards(tasks: Iterable<Task>): Map<string, Shard> {
+  const out = new Map<string, Shard>();
+  for (const t of [...tasks].sort((a, b) => a.sent - b.sent || (a.id < b.id ? -1 : 1))) {
+    const k = shardOf(t.who);
+    let s = out.get(k);
+    if (!s) out.set(k, (s = { types: [], wallets: {} }));
+    let i = s.types.indexOf(t.type);
+    if (i < 0) i = s.types.push(t.type) - 1;
+    (s.wallets[t.who] ??= []).push([t.id, i, t.sent, t.done, t.returned]);
+  }
+  return out;
+}
+
+export function fromShard(s: Shard, only?: string): Task[] {
+  const out: Task[] = [];
+  const entries = only ? [[only.toLowerCase(), s.wallets[only.toLowerCase()] ?? []] as const] : Object.entries(s.wallets);
+  for (const [who, rows] of entries) for (const [id, i, sent, done, returned] of rows) out.push({ id, who, type: s.types[i] ?? "", sent, done, returned });
+  return out;
+}
