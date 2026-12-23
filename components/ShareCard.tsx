@@ -17,12 +17,13 @@ export interface Card {
 function draw(canvas: HTMLCanvasElement, c: Card) {
   const g = canvas.getContext("2d");
   if (!g) return;
-  const face = getComputedStyle(document.body).fontFamily;
+  const body = getComputedStyle(document.body).fontFamily;
+  const heading = getComputedStyle(document.querySelector("h2") ?? document.body).fontFamily;
   const text = (s: string, x: number, y: number, size: number, weight = 400) => {
-    g.font = `${weight} ${size}px ${face}`;
+    g.font = `${weight} ${size}px ${weight > 400 ? heading : body}`;
     g.fillText(s, x, y);
   };
-  g.fillStyle = "#0b5a8a";
+  g.fillStyle = "#1c1916";
   g.fillRect(0, 0, W, H);
   g.fillStyle = "#fff";
   g.strokeStyle = "#fff";
@@ -31,8 +32,8 @@ function draw(canvas: HTMLCanvasElement, c: Card) {
   g.beginPath();
   [[72, 98], [88, 98], [97, 70], [112, 114], [123, 90], [129, 98], [144, 98]].forEach(([x, y], i) => (i ? g.lineTo(x!, y!) : g.moveTo(x!, y!)));
   g.stroke();
-  text("TaskPulse", 162, 106, 38, 750);
-  text(`${c.types} of ${c.allTypes}`, 66, 292, 150, 750);
+  text("TaskPulse", 162, 106, 40, 650);
+  text(`${c.types} of ${c.allTypes}`, 66, 292, 150, 600);
   text("Primus task types finished", 72, 352, 40);
   const step = (W - 144) / c.allTypes;
   for (let i = 0; i < c.allTypes; i++) {
@@ -60,7 +61,7 @@ export function ShareCard({ card }: { card: Card }) {
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     }, "image/png");
   return (
-    <section className="sub share-card">
+    <section className="card share-card">
       <h2>Share your progress</h2>
       <p>The picture shows counts only. Your address and the apps you verified are left out. It is made in your browser.</p>
       <canvas ref={ref} width={W} height={H} role="img" aria-label={`${card.types} of ${card.allTypes} Primus task types finished`} />

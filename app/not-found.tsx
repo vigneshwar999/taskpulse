@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Band } from "../components/Band.tsx";
+import { PageHead } from "../components/PageHead.tsx";
 export default function NotFound() {
-  return <><Band title="This page does not exist"><p>Check the address, or go back to the <Link href="/">live status</Link>.</p></Band><div className="block" /></>;
+  return <PageHead title="This page does not exist"><section className="card"><p>Check the address, or go back to the <Link href="/">live status</Link>.</p></section></PageHead>;
 }

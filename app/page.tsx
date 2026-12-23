@@ -1,2 +1,2 @@
-import { Home } from "../components/Home.tsx";
-export default function Page() { return <Home />; }
+import { Status } from "../components/Status.tsx";
+export default function Page() { return <Status />; }

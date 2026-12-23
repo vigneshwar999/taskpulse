@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Band } from "../../components/Band.tsx";
+import { PageHead } from "../../components/PageHead.tsx";
 import { Copy } from "../../components/Copy.tsx";
 import { CHAINS, CHAIN_KEYS } from "../../lib/chain.ts";
 import { DATA_URL } from "../../lib/data.ts";
@@ -19,15 +19,15 @@ const STATES: [string, string][] = [
 
 export default function Builders() {
   return (
-    <>
-    <Band title="Tell your users when it’s not your fault">
-      <p>If your app uses Primus, a stop on the network looks like a bug in your app. Check first, and say so. The badge and the feed are free, need no key, and refresh every minute.</p>
-    </Band>
-    <div className="wrap block prose">
+    <PageHead title="Tell your users when it’s not your fault">
+      <p className="lead">If your app uses Primus, a stop on the network looks like a bug in your app. Check first, and say so. The badge and the feed are free, need no key, and refresh every minute.</p>
+      <section className="card prose">
       <h2>Badge</h2>
       <p className="badges">{CHAIN_KEYS.map((k) => <img key={k} src={`/badge/${k}.svg`} alt={`Primus status on ${CHAINS[k].name}`} height={22} />)}</p>
       <Copy site={site} text={`[![Primus on Base Sepolia](SITE/badge/base-sepolia.svg)](SITE)`} />
 
+      </section>
+      <section className="card prose">
       <h2>Status feed</h2>
       <Copy site={site} text={`const res = await fetch("SITE/api/status");
 const status = await res.json();
@@ -38,6 +38,8 @@ if (status["base-sepolia"].state !== "working") {
 }`} />
       <table className="board"><thead><tr><th>state</th><th>What it means</th></tr></thead><tbody>{STATES.map(([a, b]) => <tr key={a}><td><code>{a}</code></td><td>{b}</td></tr>)}</tbody></table>
 
+      </section>
+      <section className="card prose">
       <h2>How the check works</h2>
       <ol>
         <li>We simulate sending one task to the Primus contract. Nothing is sent and nothing is paid. The contract says whether it would accept it.</li>
@@ -52,7 +54,7 @@ if (status["base-sepolia"].state !== "working") {
         <li>It covers the public network on Base and Base Sepolia, not Primus’s separate enterprise service or other chains.</li>
         <li>Task names were read from the Primus points site on 23 December 2026. New types show as unnamed until added.</li>
       </ul>
-    </div>
-    </>
+      </section>
+    </PageHead>
   );
 }

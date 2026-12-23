@@ -7,7 +7,7 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CHAINS, CHAIN_KEYS, MAX_LOG_RANGE, blockAt, blockTime, events, headBlock, taskCount, wouldAccept, type ChainEvent, type ChainKey } from "../lib/chain.ts";
-import { applyEvents, board, byHour, findNoResults, fromShard, toShards, type Shard, type Summary, type Task } from "../lib/model.ts";
+import { applyEvents, board, byHour, findNoResults, fromShard, toShards, trend, type Shard, type Summary, type Task } from "../lib/model.ts";
 import { confirmRefusals } from "../lib/refusals.ts";
 
 const root = process.argv[2] ?? "public/data";
@@ -82,6 +82,7 @@ async function collect(key: ChainKey): Promise<string> {
     lastResult: all.reduce((m, t) => Math.max(m, t.done), 0),
     boards: { "24h": board(all, DAY, now), "7d": board(all, 7 * DAY, now) },
     hours: byHour(all, now),
+    trend: trend(all, now),
     stops: [...refusals.stops, ...findNoResults(all, now)].sort((a, b) => a.from - b.from),
     quiet: refusals.quiet,
   };

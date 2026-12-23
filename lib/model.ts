@@ -94,6 +94,30 @@ export function byHour(tasks: Task[], now: number): [number, number, number][] {
   return [...m.values()].sort((a, b) => a[0] - b[0]);
 }
 
+/** How many days the small bars in the task table cover. */
+export const TREND_DAYS = 10;
+
+export interface Trend {
+  /** Start of the first day, UTC. */
+  from: number;
+  /** For each task type, one [sent, finished] pair a day, oldest first. */
+  types: Record<string, [number, number][]>;
+}
+
+/** Each task type on each of the last days, today included. Waiting tasks are left out. */
+export function trend(tasks: Task[], now: number): Trend {
+  const from = now - (now % DAY) - (TREND_DAYS - 1) * DAY;
+  const types: Trend["types"] = {};
+  for (const t of tasks) {
+    if (t.sent < from || !isSettled(t, now)) continue;
+    const day = (types[t.type] ??= Array.from({ length: TREND_DAYS }, () => [0, 0]))[Math.floor((t.sent - from) / DAY)];
+    if (!day) continue;
+    day[0]++;
+    if (t.done) day[1]++;
+  }
+  return { from, types };
+}
+
 export interface Stop {
   /** refusing: the contract turned new tasks away. no-results: it took them and none finished. */
   kind: "refusing" | "no-results";
@@ -203,6 +227,8 @@ export interface Summary {
   /** Both windows end at the newest task, so a stop does not empty the board. */
   boards: { "24h": Board; "7d": Board };
   hours: [number, number, number][];
+  /** Missing in files written before 24 December 2026. */
+  trend?: Trend;
   stops: Stop[];
   /** Long silences already checked where the contract was still taking tasks. */
   quiet: number[];

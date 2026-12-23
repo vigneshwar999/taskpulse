@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEvents, board, byHour, byType, findGaps, findNoResults, fromShard, median, outcome, toShards, type Task } from "../lib/model.ts";
+import { applyEvents, board, byHour, byType, findGaps, findNoResults, fromShard, median, outcome, toShards, trend, type Task } from "../lib/model.ts";
 import { decide, summarise } from "../lib/status.ts";
 
 const T0 = 1_800_000_000;
@@ -51,6 +51,13 @@ describe("counts", () => {
   it("anchors the board to the newest task, not to today", () => {
     const b = board(tasks, 86_400, now + 5 * 86_400);
     expect([b.to, b.sent]).toEqual([now - 60, 5]);
+  });
+  it("counts each type by day, oldest first, and leaves waiting tasks out", () => {
+    const day0 = T0 - (T0 % 86_400);
+    const at = day0 + 9 * 86_400 + 50_000;
+    const r = trend([task(day0 - 1, day0), task(day0, day0 + 9), task(day0 + 86_400), task(at - 1000, at - 990), task(at - 60)], at);
+    expect(r.from).toBe(day0);
+    expect(r.types).toEqual({ t: [[1, 1], [1, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 1]] });
   });
   it("finds the median", () => expect([median([]), median([3, 1, 2]), median([4, 1, 2, 3])]).toEqual([null, 2, 2.5]));
 });

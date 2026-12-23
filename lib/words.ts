@@ -76,10 +76,26 @@ export function explain(s: LiveStatus): string {
   }
 }
 
+/** One short sentence for the status boxes. The longer reasons are on the history page. */
+export function brief(s: LiveStatus): string {
+  const r = s.recent;
+  switch (s.state) {
+    case "refusing":
+      return `A task sent now would fail${s.reason ? `: the contract answers “${s.reason}”` : ""}.`;
+    case "not-finishing":
+      return `${r!.missedInARow === 1 ? "The last task" : `The last ${num(r!.missedInARow)} tasks`} got no result. Fees are still taken.`;
+    case "struggling":
+      return `Only ${num(r!.finished)} of ${num(r!.sent)} recent tasks finished. Usually about ${USUAL[s.chain]} do.`;
+    default:
+      return explain(s);
+  }
+}
+
 const UTC = { timeZone: "UTC" } as const;
 const DAY_FMT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...UTC });
 const TIME_FMT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...UTC });
 export const day = (t: number) => DAY_FMT.format(t * 1000);
+export const dayOnly = (t: number) => String(new Date(t * 1000).getUTCDate());
 export const clock = (t: number) => TIME_FMT.format(t * 1000);
 export const moment = (t: number) => `${day(t)}, ${clock(t)} UTC`;
 

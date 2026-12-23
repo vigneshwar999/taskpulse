@@ -5,8 +5,10 @@ import { CHAINS, TASK_ABI, batchCall } from "../lib/chain.ts";
 import { loadSummary, loadWallet } from "../lib/data.ts";
 import { MIN_SAMPLE, outcome, type Outcome, type Summary, type Task } from "../lib/model.ts";
 import { NAMED_TYPES, STATE_TITLE, day, eth, inline, isAddress, moment, num, percent, seconds, taskName } from "../lib/words.ts";
-import { liveStatus, type LiveStatus } from "../lib/status.ts";
-import { Band } from "./Band.tsx";
+import type { State } from "../lib/status.ts";
+import { Icon } from "./Icon.tsx";
+import { PageHead } from "./PageHead.tsx";
+import { usePrimus } from "./Primus.tsx";
 import { ShareCard, type Card } from "./ShareCard.tsx";
 import { WalletForm } from "./WalletForm.tsx";
 
@@ -17,7 +19,6 @@ interface Found {
   /** Task types the contract holds a result for, at any date. null when it could not be read. */
   finishedEver: Set<string> | null;
   fee: { wei: bigint; tasks: number } | null;
-  status: LiveStatus;
 }
 
 async function find(address: string): Promise<Found | null> {
@@ -28,11 +29,10 @@ async function find(address: string): Promise<Found | null> {
     encodeFunctionData({ abi: TASK_ABI, functionName: "queryBalance", args: [who, 0] }),
     ...NAMED_TYPES.map((t) => encodeFunctionData({ abi: TASK_ABI, functionName: "queryRecipientTaskResults", args: [who, t, 0n, 1n] })),
   ];
-  const [tasks, testTasks, raw, status] = await Promise.all([
+  const [tasks, testTasks, raw] = await Promise.all([
     loadWallet("base", base.base, address),
     test ? loadWallet("base-sepolia", test.base, address) : null,
     batchCall(CHAINS.base, calls).catch(() => null),
-    liveStatus("base"),
   ]);
   if (!tasks) return null;
   let fee: Found["fee"] = null;
@@ -45,7 +45,7 @@ async function find(address: string): Promise<Found | null> {
   if (raw && raw.slice(1).every(Boolean)) {
     finishedEver = new Set(NAMED_TYPES.filter((_, i) => decodeFunctionResult({ abi: TASK_ABI, functionName: "queryRecipientTaskResults", data: raw[i + 1]! }).length > 0));
   }
-  return { summary: base.summary, tasks, test: testTasks ?? [], finishedEver, fee, status };
+  return { summary: base.summary, tasks, test: testTasks ?? [], finishedEver, fee };
 }
 
 const LABEL: Record<Outcome, string> = { finished: "Finished", waiting: "Waiting", unfinished: "Not finished, fee waiting", "fee-returned": "Not finished, fee returned" };
@@ -78,21 +78,22 @@ export function Wallet() {
 
   const go = (a: string) => { window.history.replaceState(null, "", `#${a}`); setAddress(a); };
   const f = typeof state === "object" ? state : null;
+  const primus = usePrimus().live.base?.state;
 
   return (
-    <>
-      <Band title="Your Primus tasks"><WalletForm value={address} onGo={go} /></Band>
-      <div className="wrap block" aria-live="polite">
+    <PageHead title="Your Primus tasks">
+      <section className="card"><WalletForm value={address} onGo={go} /></section>
+      <div className="stack" aria-live="polite">
         {state === "idle" && <p>Enter an address to see its tasks, which ones finished, and any fee waiting to be returned.</p>}
         {state === "loading" && <p role="status">Reading the blockchain…</p>}
         {state === "failed" && <p role="alert">The records did not load. Nothing is wrong with your wallet. Try again in a minute.</p>}
-        {f && <Result f={f} all={all} showAll={() => setAll(true)} copied={copied} copy={() => void navigator.clipboard.writeText(window.location.href).then(() => setCopied(true))} />}
+        {f && <Result f={f} primus={primus} all={all} showAll={() => setAll(true)} copied={copied} copy={() => void navigator.clipboard.writeText(window.location.href).then(() => setCopied(true))} />}
       </div>
-    </>
+    </PageHead>
   );
 }
 
-function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; showAll: () => void; copied: boolean; copy: () => void }) {
+function Result({ f, primus, all, showAll, copied, copy }: { f: Found; primus?: State; all: boolean; showAll: () => void; copied: boolean; copy: () => void }) {
   const now = f.summary.coverage.to;
   const done = f.tasks.filter((t) => t.done).length;
   const since = day(f.summary.coverage.from);
@@ -111,9 +112,9 @@ function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; sho
   return (
     <>
       <div className="figures">
-        <div><strong>{done} of {f.tasks.length}</strong><span>tasks finished on Base since {since}</span></div>
-        <div><strong>{f.finishedEver ? `${have.length} of ${NAMED_TYPES.length}` : "–"}</strong><span>{f.finishedEver ? "named task types finished, at any date" : "Task types could not be read just now"}</span></div>
-        <div><strong>{f.fee ? `${eth(f.fee.wei)} ETH` : "–"}</strong><span>{!f.fee ? "Waiting fees could not be read just now" : f.fee.tasks ? `in fees waiting, from ${f.fee.tasks} unfinished task${f.fee.tasks === 1 ? "" : "s"}` : "in fees waiting. Nothing to take back"}</span></div>
+        <div className="tile"><strong>{done} of {f.tasks.length}</strong><span>tasks finished on Base since {since}</span></div>
+        <div className="tile"><strong>{f.finishedEver ? `${have.length} of ${NAMED_TYPES.length}` : "–"}</strong><span>{f.finishedEver ? "named task types finished, at any date" : "Task types could not be read just now"}</span></div>
+        <div className="tile"><strong>{f.fee ? `${eth(f.fee.wei)} ETH` : "–"}</strong><span>{!f.fee ? "Waiting fees could not be read just now" : f.fee.tasks ? `in fees waiting, from ${f.fee.tasks} unfinished task${f.fee.tasks === 1 ? "" : "s"}` : "in fees waiting. Nothing to take back"}</span></div>
       </div>
       {f.fee && f.fee.tasks > 0 && <p className="note">Primus’s own <a href="https://points.primuslabs.xyz/">points site</a> has a “Refund Task Fee” button for expired tasks. TaskPulse only shows the amount and never asks you to sign anything.</p>}
       <p><button type="button" className="plain" onClick={copy}>{copied ? "Link copied" : "Copy link to this page"}</button></p>
@@ -121,18 +122,18 @@ function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; sho
       {f.tasks.length === 0 && <p className="empty">We found no tasks from this address on Base since {since}. Older tasks are outside our records.</p>}
 
       {f.finishedEver && (
-        <section className="sub">
+        <section className="card">
           <h2>{left.length ? "Not finished yet" : "Every named task type is finished"}</h2>
-          {left.length > 0 && (f.status.state === "refusing" || f.status.state === "not-finishing") && <p className="hold" role="note"><b>{STATE_TITLE[f.status.state]} on Base right now.</b> Wait until it is back before you try any of these.</p>}
-          {left.length > 0 && f.status.state === "struggling" && <p className="hold struggling" role="note"><b>{STATE_TITLE.struggling} on Base right now.</b> A task may fail even if you do everything right, and you would have to claim its fee back. Waiting is safer.</p>}
+          {left.length > 0 && (primus === "refusing" || primus === "not-finishing") && <p className={`hold ${primus}`} role="note"><Icon name="stop" /><span><b>{STATE_TITLE[primus]} on Base right now.</b> Wait until it is back before you try any of these.</span></p>}
+          {left.length > 0 && primus === "struggling" && <p className="hold struggling" role="note"><Icon name="warn" /><span><b>{STATE_TITLE.struggling} on Base right now.</b> A task may fail even if you do everything right, and you would have to claim its fee back. Waiting is safer.</span></p>}
           {left.length > 0 && <p>Ordered by how often each task finished for everyone in the last active 7 days. Do only the ones that fit you: some need an account or activity you may not have.</p>}
           <ul className="todo">
             {left.map((t) => {
               const n = taskName(t.type);
               return (
                 <li key={t.type}>
-                  <div><b>{n.app}</b><span>{n.task}</span></div>
-                  <span>{!t.stat ? "Nobody sent this in the last active 7 days" : rate(t) < 0 ? "Not enough data" : `${percent(t.stat!.finished, t.stat!.sent)}% finish, about ${seconds(t.stat!.seconds)}`}</span>
+                  <div><b>{n.app}</b> <span>{n.task}</span></div>
+                  <span>{!t.stat ? "Nobody sent this in the last active 7 days" : rate(t) < 0 ? "Not enough data" : `${percent(t.stat!.finished, t.stat!.sent)}% finished, about ${seconds(t.stat!.seconds)}`}</span>
                   <em>{t.state === 1 ? "You tried this" : ""}</em>
                 </li>
               );
@@ -145,7 +146,7 @@ function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; sho
       {f.finishedEver && have.length > 0 && <ShareCard card={card} />}
 
       {f.tasks.length > 0 && (
-        <section className="sub">
+        <section className="card">
           <h2>Your tasks on Base</h2>
           <table className="board mine">
             <thead><tr><th>Task</th><th>Sent</th><th>Result</th></tr></thead>
@@ -153,7 +154,7 @@ function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; sho
               {shown.map((t) => {
                 const n = taskName(t.type);
                 const o = outcome(t, now);
-                return <tr key={t.id}><td><b>{n.app}</b><span>{n.task}</span></td><td>{moment(t.sent)}</td><td className={o}>{LABEL[o]}{t.done ? ` in ${seconds(Math.max(1, t.done - t.sent))}` : ""}</td></tr>;
+                return <tr key={t.id}><td><b>{n.app}</b> <span>{n.task}</span></td><td>{moment(t.sent)}</td><td className={o}>{LABEL[o]}{t.done ? ` in ${seconds(Math.max(1, t.done - t.sent))}` : ""}</td></tr>;
               })}
             </tbody>
           </table>

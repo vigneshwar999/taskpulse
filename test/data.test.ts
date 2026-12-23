@@ -18,6 +18,10 @@ describe.each(["base", "base-sepolia"])("shipped data: %s", (chain) => {
     const settled = tasks.filter((t) => isSettled(t, s.coverage.to));
     expect(s.hours.reduce((a, h) => a + h[1], 0)).toBe(settled.length);
     expect(s.hours.reduce((a, h) => a + h[2], 0)).toBe(settled.filter((t) => t.done).length);
+    const t = s.trend!;
+    const recent = settled.filter((x) => x.sent >= t.from);
+    expect(Object.values(t.types).flat().reduce((a, d) => a + d[0], 0)).toBe(recent.length);
+    expect(Object.values(t.types).flat().reduce((a, d) => a + d[1], 0)).toBe(recent.filter((x) => x.done).length);
     for (const b of Object.values(s.boards)) expect(b.types.reduce((a, t) => a + t.sent, 0)).toBe(b.sent);
   });
   it("has no result before its task", () => expect(tasks.filter((t) => t.done && t.done < t.sent - 2)).toEqual([]));
