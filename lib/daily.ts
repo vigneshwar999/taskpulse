@@ -1,18 +1,30 @@
 import type { Summary } from "./model.ts";
+import type { State } from "./status.ts";
 
 const DAY = 86_400;
 
-export interface Row { from: number; sent: number; finished: number; stopped: boolean }
+export interface Row {
+  from: number;
+  sent: number;
+  finished: number;
+  stopped: boolean;
+  /** Our records end before this day does. */
+  open: boolean;
+}
 
-/** Days in UTC, oldest first, ending today. */
-export function daily(s: Summary, now: number, count: number): Row[] {
+/**
+ * Days in UTC, oldest first, ending today. The records can be older than the live check, so a day they
+ * do not fully cover is called stopped only while the live check does not say otherwise.
+ */
+export function daily(s: Summary, now: number, count: number, live?: State): Row[] {
   const last = now - (now % DAY);
-  const rows = Array.from({ length: count }, (_, i) => ({ from: last - (count - 1 - i) * DAY, sent: 0, finished: 0, stopped: false }));
+  const rows = Array.from({ length: count }, (_, i) => ({ from: last - (count - 1 - i) * DAY, sent: 0, finished: 0, stopped: false, open: last - (count - 2 - i) * DAY > s.coverage.to }));
+  const back = live !== undefined && live !== "refusing" && live !== "unknown";
   for (const [t, sent, finished] of s.hours) {
     const r = rows[Math.floor((t - rows[0]!.from) / DAY)];
     if (r && t >= rows[0]!.from) { r.sent += sent; r.finished += finished; }
   }
-  for (const r of rows) r.stopped = r.sent === 0 && s.stops.some((x) => x.kind === "refusing" && x.from < r.from + DAY && (x.to ?? now) > r.from);
+  for (const r of rows) r.stopped = r.sent === 0 && !(r.open && back) && s.stops.some((x) => x.kind === "refusing" && x.from < r.from + DAY && (x.to ?? now) > r.from);
   return rows;
 }
 

@@ -15,10 +15,21 @@ export function PrimusProvider({ children }: { children: ReactNode }) {
   const live = useLive();
   const [data, setData] = useState<Summaries>({});
   useEffect(() => {
-    const load = () => { for (const k of CHAIN_KEYS) void loadSummary(k).then((r) => setData((p) => ({ ...p, [k]: r?.summary ?? p[k] ?? null }))); };
-    load();
-    const id = setInterval(load, 10 * 60_000);
-    return () => clearInterval(id);
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    let on = true;
+    // Every 10 minutes, or again after 10 seconds when nothing came back.
+    const load = async (k: ChainKey) => {
+      const r = await loadSummary(k);
+      if (!on) return;
+      setData((p) => ({ ...p, [k]: r?.summary ?? p[k] ?? null }));
+      const t = setTimeout(() => { timers.delete(t); void load(k); }, r ? 10 * 60_000 : 10_000);
+      timers.add(t);
+    };
+    for (const k of CHAIN_KEYS) void load(k);
+    return () => {
+      on = false;
+      for (const t of timers) clearTimeout(t);
+    };
   }, []);
   const value = useMemo(() => ({ live, data }), [live, data]);
   return <Context.Provider value={value}>{children}</Context.Provider>;

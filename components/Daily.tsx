@@ -28,7 +28,7 @@ export function Daily() {
     return () => ro.disconnect();
   }, []);
 
-  const rows = s ? daily(s, Math.max(live[chain]?.checkedAt ?? 0, s.coverage.to), w && w < 480 ? 6 : 10) : [];
+  const rows = s ? daily(s, Math.max(live[chain]?.checkedAt ?? 0, s.coverage.to), w && w < 480 ? 6 : 10, live[chain]?.state) : [];
   const step = scaleStep(Math.max(1, ...rows.map((r) => Math.max(r.finished, r.sent - r.finished))));
   const y = (v: number) => FLOOR - (v / (step * 3)) * (FLOOR - TOP);
   const col = rows.length ? (w - LEFT) / rows.length : 0;
@@ -40,8 +40,7 @@ export function Daily() {
     setAt(i >= 0 && i < rows.length ? i : null);
   };
   const r = shown === null ? null : rows[shown];
-  const behind = r && s && r.sent === 0 && r.from > s.coverage.to;
-  const label = !r ? "" : at === null ? num(r.finished) : r.stopped ? "Stopped: no tasks" : behind ? "Not counted yet" : r.sent ? `${num(r.finished)} finished, ${num(r.sent - r.finished)} not` : "No tasks";
+  const label = !r ? "" : at === null ? num(r.finished) : r.stopped ? "Stopped: no tasks" : r.sent ? `${num(r.finished)} finished, ${num(r.sent - r.finished)} not` : r.open ? "Not counted yet" : "No tasks";
   const wide = label.length * 7.3 + 22;
   const x = (i: number) => LEFT + col * (i + 0.5);
 
@@ -81,7 +80,7 @@ export function Daily() {
         <details>
           <summary>Numbers by day</summary>
           <table className="plain-table"><thead><tr><th>Day (UTC)</th><th className="n">Finished</th><th className="n">Not finished</th></tr></thead>
-            <tbody>{rows.map((q) => <tr key={q.from}><td>{day(q.from)}</td><td className="n">{num(q.finished)}</td><td className="n">{q.stopped ? "Stopped" : num(q.sent - q.finished)}</td></tr>)}</tbody></table>
+            <tbody>{rows.map((q) => <tr key={q.from}><td>{day(q.from)}</td><td className="n">{num(q.finished)}</td><td className="n">{q.stopped ? "Stopped" : q.open && !q.sent ? "Not counted yet" : num(q.sent - q.finished)}</td></tr>)}</tbody></table>
         </details>
       )}
     </section>
