@@ -26,7 +26,8 @@ It matters in a normal week too: in the 7 days before the stop, 10,993 tasks wer
 
 1. **Would it take a task?** A simulated `submitTask` call. Nothing is sent or paid. If the contract refuses, the state is *Not taking tasks* and its own message is shown.
 2. **Do tasks finish?** Tasks past the contract's 15-minute limit are matched to `ReportResult` events. 20 or more in a row with no result, from at least two wallets and spread over half an hour, means *Not finishing*. (One script sending a quick burst once looked like a stop; it no longer does.) One recent result means *Working*. Fewer tasks than that means *too few to say*.
-3. **If the public servers do not answer**, it says *Can't tell*. It never guesses.
+3. **Do enough finish?** Fewer than 6 in 10, out of 50 or more tasks older than 15 minutes, means *Struggling*. The misses must come from at least five wallets, with no single wallet or task type behind more than half, over at least half an hour. If the rate is low without all of that, the state is grey, never green.
+4. **If the public servers do not answer**, it says *Can't tell*. It never guesses.
 
 A past stop is listed only if the contract really refused a test task at that moment. The first version flagged six quiet hours as stops; asking the contract showed all six were false, so that check is now part of the collector.
 
@@ -41,6 +42,8 @@ A past stop is listed only if the contract really refused a test task at that mo
 ## Limits
 
 - A task can fail because of the network **or** the member: a closed tab, or a condition not met. The chain does not say which. A low rate does not mean a task is broken.
+- *Struggling* was set from one real event: from 16:00 UTC on 21 December to about 10:00 the next day, 55% of tasks on Base finished, against 83% before it. Replayed over that event, the warning shows for 71% of the time and starts about 2 h 25 min in, because the check looks back almost 3 hours. In the 25 days before, it showed for 0.3% of the time, never longer than 50 minutes. Base Sepolia normally has too few tasks for it.
+- *Struggling* periods are not in the status history, which lists only full stops.
 - Records start on 25 November 2026, as far back as free public servers reach. "Finished, at any date" on the wallet page is read from the contract and has no such limit.
 - It shows whether the task contract works, not whether a proof is correct. It does not create Primus proofs.
 - It does not cover Primus's enterprise service or other chains.

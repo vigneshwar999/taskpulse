@@ -100,6 +100,18 @@ describe("live state", () => {
     expect(state(true, bad.slice(0, 19))).toBe("quiet");
     expect(state(true, [])).toBe("quiet");
   });
+  const half = (over: (i: number) => object, n = 60, gap = 60) => Array.from({ length: n }, (_, i) => task(T0 + i * gap, i % 2 ? T0 + i * gap + 20 : 0, { who: `0x${i % 14}`, type: `t${i % 10}`, ...over(i) }));
+  it("is struggling when half the tasks of many wallets fail", () => expect(state(true, half(() => ({})))).toBe("struggling"));
+  it("is grey, not green, when the low rate has another explanation", () => {
+    expect(state(true, half(() => ({}), 40, 90))).toBe("quiet"); // too few tasks
+    expect(state(true, half((i) => (i % 2 ? {} : { who: "0xone" })))).toBe("quiet"); // one wallet
+    expect(state(true, half((i) => (i % 2 ? {} : { type: "one" })))).toBe("quiet"); // one task type
+    expect(state(true, half(() => ({}), 60, 20))).toBe("quiet"); // one quick burst
+  });
+  it("does not let brand-new successes hide a low rate", () => {
+    const fresh = Array.from({ length: 40 }, (_, i) => task(now - 600 + i, now - 500 + i, { who: `0x${i % 14}`, type: `t${i % 10}` }));
+    expect(state(true, [...half(() => ({})), ...fresh])).toBe("struggling");
+  });
   it("does not count waiting tasks as misses", () => expect(state(true, steady(now - 800, now, 20, false))).toBe("quiet"));
 });
 

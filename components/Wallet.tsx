@@ -124,6 +124,7 @@ function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; sho
         <section className="sub">
           <h2>{left.length ? "Not finished yet" : "Every named task type is finished"}</h2>
           {left.length > 0 && (f.status.state === "refusing" || f.status.state === "not-finishing") && <p className="hold" role="note"><b>{STATE_TITLE[f.status.state]} on Base right now.</b> Wait until it is back before you try any of these.</p>}
+          {left.length > 0 && f.status.state === "struggling" && <p className="hold struggling" role="note"><b>{STATE_TITLE.struggling} on Base right now.</b> A task may fail even if you do everything right, and you would have to claim its fee back. Waiting is safer.</p>}
           {left.length > 0 && <p>Ordered by how often each task finished for everyone in the last active 7 days. Do only the ones that fit you: some need an account or activity you may not have.</p>}
           <ul className="todo">
             {left.map((t) => {

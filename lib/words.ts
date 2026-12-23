@@ -1,7 +1,7 @@
 import names from "./task-names.json" with { type: "json" };
 import type { ChainKey } from "./chain.ts";
 import type { LiveStatus, State } from "./status.ts";
-import type { Stop, Summary } from "./model.ts";
+import { MIN_SAMPLE, type Stop, type Summary } from "./model.ts";
 
 const NAMES = names.tasks as Record<string, { app: string; task: string }>;
 
@@ -24,6 +24,7 @@ export const CHAIN_NAME: Record<ChainKey, string> = { base: "Base", "base-sepoli
 
 export const STATE_TITLE: Record<State, string> = {
   working: "Primus is working",
+  struggling: "Fewer Primus tasks are finishing",
   refusing: "Primus is not taking tasks",
   "not-finishing": "Primus takes tasks but none are finishing",
   quiet: "Primus is taking tasks",
@@ -32,11 +33,15 @@ export const STATE_TITLE: Record<State, string> = {
 
 export const STATE_SHORT: Record<State, string> = {
   working: "Working",
+  struggling: "Struggling",
   refusing: "Not taking tasks",
   "not-finishing": "Not finishing tasks",
   quiet: "Taking tasks",
   unknown: "Can’t tell",
 };
+
+/** Share that finished from 25 Nov 2026 until the trouble of 21 and 22 Dec: 83% on Base, 91% on Base Sepolia. */
+const USUAL: Record<ChainKey, string> = { base: "8 in 10", "base-sepolia": "9 in 10" };
 
 export function openStop(state: State, s: Summary | null): Stop | null {
   const kind = state === "refusing" ? "refusing" : state === "not-finishing" ? "no-results" : null;
@@ -46,7 +51,7 @@ export function openStop(state: State, s: Summary | null): Stop | null {
 /** The records can be half an hour behind the live check. When they disagree, the live check wins. */
 export function endedSince(stop: Stop, live: LiveStatus | undefined): boolean {
   if (stop.to !== null || !live || live.state === "unknown") return false;
-  return stop.kind === "refusing" ? live.accepts === true : (live.recent?.finished ?? 0) > 0 && live.state === "working";
+  return stop.kind === "refusing" ? live.accepts === true : !!live.recent && live.recent.finished + live.recent.justFinished > 0 && live.recent.missedInARow < MIN_SAMPLE;
 }
 
 export function explain(s: LiveStatus): string {
@@ -58,8 +63,11 @@ export function explain(s: LiveStatus): string {
     case "not-finishing":
       return `The contract still accepts tasks and their fees, but the last ${r!.missedInARow} tasks got no result.`;
     case "working":
-      return `${r!.finished} of ${r!.sent} tasks finished in the last ${span}.`;
+      return r!.sent === 0 ? `${r!.justFinished} task${r!.justFinished === 1 ? "" : "s"} finished in the last 15 minutes.` : `${r!.finished} of ${r!.sent} tasks finished in the last ${span}.`;
+    case "struggling":
+      return `Only ${r!.finished} of ${r!.sent} tasks finished in the last ${span}. Usually about ${USUAL[s.chain]} finish. Many wallets and task types are affected. If a task fails, you have to claim its fee back.`;
     case "quiet":
+      if (r!.low && r!.finished > 0) return `Only ${r!.finished} of ${r!.sent} tasks finished in the last ${span}. That is low, but it comes from too few tasks, wallets or task types to say whether Primus is at fault.`;
       if (r!.sent >= 20 && r!.finished === 0) return `The last ${r!.sent} tasks got no result, but they came from one wallet or one short burst, so we can’t say whether Primus is at fault.`;
       return r!.sent === 0 ? `No tasks were sent in the last ${span}, so we can’t say whether they finish.` : `Only ${r!.sent} tasks in the last ${span}, too few to say whether they finish.`;
     default:

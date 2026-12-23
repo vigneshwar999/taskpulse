@@ -56,13 +56,22 @@ describe("real Base records, as they stood on 21 December 2026", () => {
   const all = readdirSync(dir).flatMap((f) => fromShard(JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as Shard));
   const asOf = (t: number) => all.filter((x) => x.sent <= t).map((x) => (x.done > t ? { ...x, done: 0 } : x));
 
-  it("reads as working at every hour of the day", () => {
-    for (let h = 0; h < 24; h++) {
-      const now = Date.UTC(2026, 11, 21, h, 30) / 1000;
-      const recent = asOf(now).filter((t) => t.sent > now - 10_000);
-      expect([h, decide(true, summarise(recent, now - 10_000, now))]).toEqual([h, "working"]);
+  const at = (day: number, hour: number, minute = 30) => {
+    const now = Date.UTC(2026, 11, day, hour, minute) / 1000;
+    for (const span of [2_000, 10_000]) {
+      const r = summarise(asOf(now).filter((t) => t.sent > now - span), now - span, now);
+      if (span === 10_000 || (r.sent >= 20 && r.finished >= r.sent * 0.75)) return decide(true, r);
     }
+  };
+  it("reads as working before the trouble, on 21 December until 16:00", () => {
+    for (let h = 0; h < 16; h++) expect([h, at(21, h)]).toEqual([h, "working"]);
   });
+  it("reads as struggling that night, when about half the tasks finished", () => {
+    const night = [[21, 19], [21, 20], [21, 21], [21, 22], [21, 23], [22, 0], [22, 1], [22, 2]].map(([d, h]) => at(d!, h!));
+    expect(night.filter((s) => s === "struggling").length).toBeGreaterThanOrEqual(6);
+    expect(night).not.toContain("working");
+  });
+  it("reads as working again by 10:30 on 22 December", () => expect(at(22, 10)).toBe("working"));
   it("shows no stop on that day", () => {
     const now = Date.UTC(2026, 11, 21, 12) / 1000;
     expect(findNoResults(asOf(now), now)).toEqual([]);

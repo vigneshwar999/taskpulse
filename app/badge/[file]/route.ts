@@ -5,7 +5,7 @@ import { CHAIN_NAME, STATE_SHORT } from "../../../lib/words.ts";
 
 export const dynamic = "force-dynamic";
 
-const COLOR: Record<State, string> = { working: "#0a6b3d", refusing: "#a8231b", "not-finishing": "#8a4a00", quiet: "#3d4c57", unknown: "#3d4c57" };
+const COLOR: Record<State, string> = { working: "#0a6b3d", struggling: "#6e5a00", refusing: "#a8231b", "not-finishing": "#8a4a00", quiet: "#3d4c57", unknown: "#3d4c57" };
 
 export async function GET(_: Request, { params }: { params: Promise<{ file: string }> }) {
   const key = (await params).file.replace(/\.svg$/, "") as ChainKey;

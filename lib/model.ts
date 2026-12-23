@@ -146,6 +146,25 @@ export function pointsAtNetwork(missed: Task[]): boolean {
   return new Set(missed.map((t) => t.who)).size >= MIN_WALLETS && Math.max(...at) - Math.min(...at) >= MIN_SPREAD;
 }
 
+/** Fewer than 6 in 10 is low. On Base about 8 in 10 finish in a normal month. */
+export const LOW_RATE = 0.6;
+export const ENOUGH_TO_WARN = 50;
+const WARN_WALLETS = 5;
+
+/** True when low results are broad enough to warn about: not one wallet, one task type or one short burst. */
+export function strugglingFrom(judged: Task[]): boolean {
+  const missed = judged.filter((t) => !t.done);
+  if (judged.length < ENOUGH_TO_WARN || judged.length - missed.length >= judged.length * LOW_RATE) return false;
+  const biggest = (key: (t: Task) => string) => {
+    const count = new Map<string, number>();
+    for (const t of missed) count.set(key(t), (count.get(key(t)) ?? 0) + 1);
+    return { groups: count.size, most: Math.max(...count.values()) };
+  };
+  const wallets = biggest((t) => t.who);
+  const at = missed.map((t) => t.sent);
+  return wallets.groups >= WARN_WALLETS && wallets.most <= missed.length / 2 && biggest((t) => t.type).most <= missed.length / 2 && Math.max(...at) - Math.min(...at) >= MIN_SPREAD;
+}
+
 /** Runs of tasks past their 15 minutes with no result at all, between one result and the next. */
 export function findNoResults(tasks: Task[], now: number): Stop[] {
   const out: Stop[] = [];

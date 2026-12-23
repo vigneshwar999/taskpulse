@@ -29,7 +29,7 @@ describe("contract format", () => {
 
 describe("records behind the live check", () => {
   const stop = (kind: "refusing" | "no-results", to: number | null = null) => ({ kind, from: 1, to, tasks: 0, wallets: 0 });
-  const live = (state: "working" | "refusing" | "not-finishing" | "quiet" | "unknown", accepts: boolean | null, finished = 0) => ({ chain: "base" as const, state, accepts, checkedAt: 9, reason: "", recent: { since: 1, sent: 30, finished, waiting: 0, missedInARow: 0, stopped: false } });
+  const live = (state: "working" | "refusing" | "not-finishing" | "quiet" | "unknown", accepts: boolean | null, finished = 0) => ({ chain: "base" as const, state, accepts, checkedAt: 9, reason: "", recent: { since: 1, sent: 30, finished, justFinished: 0, waiting: 0, missedInARow: finished ? 0 : 30, stopped: false, low: false, struggling: false } });
   it("calls a refusal over once the contract accepts again", () => {
     expect(endedSince(stop("refusing"), live("quiet", true))).toBe(true);
     expect(endedSince(stop("refusing"), live("refusing", false))).toBe(false);
