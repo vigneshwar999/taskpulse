@@ -11,9 +11,9 @@ const description = "See whether Primus is working right now, which tasks finish
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: "TaskPulse for Primus: is it working right now?", template: "%s | TaskPulse for Primus" },
+  title: { default: "TaskPulse for Primus: is Primus working right now?", template: "%s | TaskPulse for Primus" },
   description,
-  openGraph: { title: "TaskPulse for Primus: is it working right now?", description, type: "website" },
+  openGraph: { title: "TaskPulse for Primus: is Primus working right now?", description, type: "website" },
   twitter: { card: "summary_large_image" },
 };
 
@@ -38,7 +38,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <main id="main">{children}</main>
         <footer className="foot">
           <div className="wrap">
-            <p>TaskPulse is an unofficial community tool. It is not made or endorsed by Primus Labs. It reads Primus’s public contracts on Base and Base Sepolia, sends nothing, and stores nothing about you.</p>
+            <p>TaskPulse for Primus is an unofficial community tool. It is not made or endorsed by Primus Labs. It reads Primus’s public contracts on Base and Base Sepolia, sends nothing, and stores nothing about you.</p>
             <p><a href="https://github.com/vigneshwar999/taskpulse">Source code</a> <a href="https://docs.primuslabs.xyz/">Primus docs</a></p>
           </div>
         </footer>

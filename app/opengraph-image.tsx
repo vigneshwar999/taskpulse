@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "TaskPulse for Primus: is it working right now?";
+export const alt = "TaskPulse for Primus: is Primus working right now?";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
