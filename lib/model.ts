@@ -4,6 +4,10 @@ import type { ChainEvent, ChainKey } from "./chain.ts";
 export const TASK_TIMEOUT = 900;
 /** Below this many tasks we show the count but no percentage. */
 export const MIN_SAMPLE = 20;
+/** One wallet missing again and again is usually its own fault, so a stop needs at least two. */
+export const MIN_WALLETS = 2;
+/** A burst from one script can use many wallets, so the misses must also be spread over half an hour. */
+export const MIN_SPREAD = 1800;
 
 const HOUR = 3600;
 const DAY = 86_400;
@@ -134,16 +138,26 @@ export function findGaps(tasks: Task[], start: number, now: number): Gap[] {
   return out;
 }
 
-/** 20 or more tasks in a row, each past its 15 minutes, with no result at all. */
+/** True when a run of tasks without a result is long, varied and spread out enough to point at the network. */
+export function pointsAtNetwork(missed: Task[]): boolean {
+  if (missed.length < MIN_SAMPLE) return false;
+  const at = missed.map((t) => t.sent);
+  return new Set(missed.map((t) => t.who)).size >= MIN_WALLETS && Math.max(...at) - Math.min(...at) >= MIN_SPREAD;
+}
+
+/** Runs of tasks past their 15 minutes with no result at all, between one result and the next. */
 export function findNoResults(tasks: Task[], now: number): Stop[] {
   const out: Stop[] = [];
   const results = tasks.filter((t) => t.done).map((t) => t.done).sort((a, b) => a - b);
-  const failed = tasks.filter((t) => !t.done && now - t.sent >= TASK_TIMEOUT).map((t) => t.sent).sort((a, b) => a - b);
+  const missed = tasks.filter((t) => !t.done && now - t.sent >= TASK_TIMEOUT).sort((a, b) => a.sent - b.sent);
+  const failed = missed.map((t) => t.sent);
   for (let i = 0; i < results.length; i++) {
     const a = results[i]!;
     const next = results[i + 1];
-    const n = upper(failed, next === undefined ? now : next - 1) - upper(failed, a);
-    if (n >= MIN_SAMPLE) out.push({ kind: "no-results", from: a, to: next ?? null, tasks: n });
+    const lo = upper(failed, a);
+    const hi = upper(failed, next === undefined ? now : next - 1);
+    const n = hi - lo;
+    if (pointsAtNetwork(missed.slice(lo, hi))) out.push({ kind: "no-results", from: a, to: next ?? null, tasks: n });
   }
   return out;
 }

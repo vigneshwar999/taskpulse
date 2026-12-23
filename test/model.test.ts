@@ -6,7 +6,7 @@ const T0 = 1_800_000_000;
 let n = 0;
 const task = (sent: number, done = 0, over: Partial<Task> = {}): Task => ({ id: `0x${(n++).toString(16)}`, who: "0xaa01", type: "t", sent, done, returned: 0, ...over });
 /** One task every `gap` seconds. */
-const steady = (from: number, to: number, gap: number, ok = true) => Array.from({ length: Math.floor((to - from) / gap) }, (_, i) => task(from + i * gap, ok ? from + i * gap + 20 : 0));
+const steady = (from: number, to: number, gap: number, ok = true) => Array.from({ length: Math.floor((to - from) / gap) }, (_, i) => task(from + i * gap, ok ? from + i * gap + 20 : 0, { who: i % 2 ? "0xaa01" : "0xbb02" }));
 
 describe("outcome", () => {
   it("waits 15 minutes before calling a task unfinished", () => {
@@ -69,8 +69,17 @@ describe("no results", () => {
   it("needs 20 in a row", () => {
     const good = steady(T0, T0 + 3600, 60);
     const later = T0 + 20_000;
-    expect(findNoResults([...good, ...steady(T0 + 3600, T0 + 3600 + 19 * 60, 60, false)], later)).toEqual([]);
-    expect(findNoResults([...good, ...steady(T0 + 3600, T0 + 3600 + 20 * 60, 60, false)], later)).toEqual([{ kind: "no-results", from: T0 + 3560, to: null, tasks: 20 }]);
+    expect(findNoResults([...good, ...steady(T0 + 3600, T0 + 3600 + 19 * 100, 100, false)], later)).toEqual([]);
+    expect(findNoResults([...good, ...steady(T0 + 3600, T0 + 3600 + 20 * 100, 100, false)], later)).toEqual([{ kind: "no-results", from: T0 + 3560, to: null, tasks: 20 }]);
+  });
+  it("does not blame Primus for one wallet", () => {
+    const one = steady(T0 + 3600, T0 + 9600, 60, false).map((x) => ({ ...x, who: "0xaa01" }));
+    expect(findNoResults([...steady(T0, T0 + 3600, 60), ...one], T0 + 20_000)).toEqual([]);
+    expect(decide(true, summarise(one, T0, T0 + 20_000))).toBe("quiet");
+  });
+  it("does not blame Primus for a quick burst from many wallets", () => {
+    const burst = Array.from({ length: 30 }, (_, i) => task(T0 + 4000 + i * 40, 0, { who: `0x${i}` }));
+    expect(findNoResults([...steady(T0, T0 + 3600, 60), ...burst], T0 + 20_000)).toEqual([]);
   });
   it("closes at the next result", () => {
     const back = task(T0 + 9000, T0 + 9010);
@@ -82,7 +91,7 @@ describe("no results", () => {
 describe("live state", () => {
   const now = T0 + 7200;
   const good = steady(T0, T0 + 1800, 60);
-  const bad = steady(T0 + 1800, T0 + 1800 + 1200, 60, false);
+  const bad = steady(T0 + 1800, T0 + 1800 + 2400, 60, false);
   const state = (accepts: boolean, tasks: Task[]) => decide(accepts, summarise(tasks, T0, now));
   it("believes the contract first", () => expect(state(false, good)).toBe("refusing"));
   it("is working when recent tasks finish", () => expect(state(true, good)).toBe("working"));

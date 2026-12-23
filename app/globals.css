@@ -35,10 +35,10 @@ nav a { color: var(--ink); text-decoration: none; padding: 10px 11px; font-size:
 .pulse { margin: 0; } .pulse-wait { height: 252px; }
 .pulse figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; font-size: 14.5px; }
 .key { display: inline-flex; align-items: center; gap: 6px; } .key i { width: 12px; height: 12px; border-radius: 2px; } .key .k-no { margin-inline-start: 10px; }
-.k-ok { background: #fff; } .k-no { border: 1.5px solid #fff; background: #ffffff4d; }
+.k-ok { background: #fff; } .k-no { background: #ffffff91; }
 .plot { position: relative; margin-top: 4px; } .plot svg { display: block; touch-action: pan-y; }
 .plot text { fill: #fff; font-size: 13px; }
-.plot .ok { fill: #fff; } .plot .no { fill: #ffffff80; } .plot .axis { stroke: #fff; } .plot .tick { stroke: #ffffff40; } .plot .halt { fill: #00000033; } .plot .hover { fill: #ffffff40; }
+.plot .ok { fill: #fff; } .plot .no { fill: #ffffff91; } .plot .axis { stroke: #fff; } .plot .tick { stroke: #ffffff40; } .plot .halt { fill: #00000033; } .plot .hover { fill: #ffffff40; }
 .tip { position: absolute; top: 0; width: 170px; pointer-events: none; background: var(--ink); color: #fff; border-radius: 5px; padding: 7px 10px; font-size: 14px; line-height: 1.35; } .tip b { display: block; }
 .pulse details { font-size: 15px; } .pulse summary { cursor: pointer; padding-block: 8px; width: max-content; }
 .pulse table { border-collapse: collapse; font-variant-numeric: tabular-nums; } .pulse td, .pulse th { text-align: start; padding: 3px 28px 3px 0; }

@@ -34,3 +34,10 @@ describe("the stop of 22 December 2026 on Base", () => {
     expect(s.quiet.length).toBeGreaterThan(0);
   });
 });
+
+describe("Base Sepolia history", () => {
+  const s = JSON.parse(readFileSync("public/data/base-sepolia/summary.json", "utf8")) as Summary;
+  it("has the 22 December stop, and not the script burst of 1 December", () => {
+    expect(s.stops.filter((x) => x.from < Date.UTC(2026, 11, 23) / 1000).map((x) => [x.kind, new Date(x.from * 1000).toISOString()])).toEqual([["no-results", "2026-12-22T12:53:36.000Z"]]);
+  });
+});

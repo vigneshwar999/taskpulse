@@ -25,7 +25,7 @@ It matters in a normal week too: in the 7 days before the stop, 10,993 tasks wer
 ## How it decides
 
 1. **Would it take a task?** A simulated `submitTask` call. Nothing is sent or paid. If the contract refuses, the state is *Not taking tasks* and its own message is shown.
-2. **Do tasks finish?** Tasks past the contract's 15-minute limit are matched to `ReportResult` events. 20 or more in a row with no result means *Not finishing*. One recent result means *Working*. Fewer tasks than that means *too few to say*.
+2. **Do tasks finish?** Tasks past the contract's 15-minute limit are matched to `ReportResult` events. 20 or more in a row with no result, from at least two wallets and spread over half an hour, means *Not finishing*. (One script sending a quick burst once looked like a stop; it no longer does.) One recent result means *Working*. Fewer tasks than that means *too few to say*.
 3. **If the public servers do not answer**, it says *Can't tell*. It never guesses.
 
 A past stop is listed only if the contract really refused a test task at that moment. The first version flagged six quiet hours as stops; asking the contract showed all six were false, so that check is now part of the collector.
@@ -35,6 +35,7 @@ A past stop is listed only if the contract really refused a test task at that mo
 - Data is published only when the number of tasks read **equals the growth of the contract's own counter**. Otherwise nothing is written.
 - The unfinished count was compared with the contract's own `queryBalance` for 59 wallets: 59 of 59 matched (23 December 2026).
 - In a sample of 162 tasks, all 106 with a result event had the contract status SUCCESS.
+- Recovery was tested by replaying real blocks from 21 December through the site: it reads "Primus is working on Base".
 - `pnpm test` checks the rules, and the data files shipped with the site.
 
 ## Limits

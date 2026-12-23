@@ -54,6 +54,7 @@ export function explain(s: LiveStatus): string {
     case "working":
       return `${r!.finished} of ${r!.sent} tasks finished in the last ${span}.`;
     case "quiet":
+      if (r!.sent >= 20 && r!.finished === 0) return `The last ${r!.sent} tasks got no result, but they came from one wallet or one short burst, so we can’t say whether Primus is at fault.`;
       return r!.sent === 0 ? `No tasks were sent in the last ${span}, so we can’t say whether they finish.` : `Only ${r!.sent} tasks in the last ${span}, too few to say whether they finish.`;
     default:
       return "The public blockchain servers did not answer. This says nothing about Primus itself.";

@@ -133,7 +133,7 @@ function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; sho
               return (
                 <li key={t.type}>
                   <div><b>{n.app}</b><span>{n.task}</span></div>
-                  <span>{rate(t) < 0 ? "Not enough data" : `${percent(t.stat!.finished, t.stat!.sent)}% finish, about ${seconds(t.stat!.seconds)}`}</span>
+                  <span>{!t.stat ? "Nobody sent this in the last active 7 days" : rate(t) < 0 ? "Not enough data" : `${percent(t.stat!.finished, t.stat!.sent)}% finish, about ${seconds(t.stat!.seconds)}`}</span>
                   <em>{t.state === 1 ? "You tried this" : ""}</em>
                 </li>
               );

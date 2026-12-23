@@ -7,7 +7,8 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CHAINS, CHAIN_KEYS, MAX_LOG_RANGE, blockAt, blockTime, events, headBlock, taskCount, wouldAccept, type ChainEvent, type ChainKey } from "../lib/chain.ts";
-import { applyEvents, board, byHour, findGaps, findNoResults, fromShard, toShards, type Shard, type Stop, type Summary, type Task } from "../lib/model.ts";
+import { applyEvents, board, byHour, findNoResults, fromShard, toShards, type Shard, type Summary, type Task } from "../lib/model.ts";
+import { confirmRefusals } from "../lib/refusals.ts";
 
 const root = process.argv[2] ?? "public/data";
 /** How far back a first run reads. The public servers keep about 13 million blocks. */
@@ -28,42 +29,6 @@ async function load(dir: string): Promise<{ summary: Summary | null; tasks: Map<
     for (const t of fromShard(JSON.parse(await readFile(join(dir, "wallets", f), "utf8")) as Shard)) tasks.set(t.id, t);
   }
   return { summary, tasks };
-}
-
-/** The moment the answer changed between two blocks, by halving. */
-async function flip(key: ChainKey, lo: number, hi: number, acceptsAtLo: boolean): Promise<number> {
-  const chain = CHAINS[key];
-  while (hi - lo > 1) {
-    const m = (lo + hi) >> 1;
-    if ((await wouldAccept(chain, m)).accepts === acceptsAtLo) lo = m;
-    else hi = m;
-  }
-  return blockTime(chain, hi);
-}
-
-/** Keeps a silence only if the contract really was refusing tasks in the middle of it. */
-async function confirmRefusals(key: ChainKey, tasks: Task[], from: number, now: number, blocks: [number, number], old: Summary | null) {
-  const chain = CHAINS[key];
-  const stops: Stop[] = (old?.stops ?? []).filter((s) => s.kind === "refusing" && s.to !== null);
-  const quiet = new Set(old?.quiet ?? []);
-  for (const g of findGaps(tasks, from, now)) {
-    if (quiet.has(g.from) || stops.some((s) => s.from >= g.from && (g.to === null || s.from < g.to))) continue;
-    const end = g.to ?? now;
-    try {
-      const [a, m, z] = await Promise.all([g.from, (g.from + end) / 2, end].map((t) => blockAt(chain, Math.floor(t), ...blocks)));
-      if ((await wouldAccept(chain, m!)).accepts) {
-        if (g.to !== null) quiet.add(g.from);
-        continue;
-      }
-      const open = g.to === null && !(await wouldAccept(chain, z!)).accepts;
-      stops.push({ kind: "refusing", from: await flip(key, a!, m!, true), to: open ? null : await flip(key, m!, z!, false), tasks: 0 });
-    } catch (e) {
-      const known = old?.stops.find((s) => s.kind === "refusing" && s.from >= g.from && s.from <= end);
-      if (known) stops.push({ ...known, to: g.to });
-      else console.log(`${key}: could not check the silence from ${g.from}, left out (${e instanceof Error ? e.message : e})`);
-    }
-  }
-  return { stops, quiet: [...quiet].sort((a, b) => a - b) };
 }
 
 async function collect(key: ChainKey): Promise<string> {
@@ -102,7 +67,12 @@ async function collect(key: ChainKey): Promise<string> {
 
   const all = [...tasks.values()];
   const firstBlock = old ? old.coverage.fromBlock : fromBlock;
-  const refusals = await confirmRefusals(key, all, from, now, [firstBlock, to], old);
+  const refusals = await confirmRefusals(all, from, now, old, {
+    accepts: async (block) => (await wouldAccept(chain, block)).accepts,
+    blockAt: (time) => blockAt(chain, time, firstBlock, to),
+    timeOf: (block) => blockTime(chain, block),
+  });
+  for (const m of refusals.unchecked) console.log(`${key}: could not check the silence from ${m}, left out`);
   const summary: Summary = {
     chain: key,
     generatedAt: Math.floor(Date.now() / 1000),

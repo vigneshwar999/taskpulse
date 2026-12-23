@@ -10,7 +10,7 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.
 const STATES: [string, string][] = [
   ["working", "New tasks are accepted and recent ones finish."],
   ["refusing", "The contract turns new tasks away. Its own message is in “reason”."],
-  ["not-finishing", "Tasks are accepted and charged, but the last 20 or more got no result."],
+  ["not-finishing", "Tasks are accepted and charged, but the last 20 or more, from at least two wallets over half an hour, got no result."],
   ["quiet", "Tasks are accepted, but too few were sent lately to say if they finish."],
   ["unknown", "The blockchain servers did not answer. This says nothing about Primus."],
 ];

@@ -23,7 +23,7 @@ export function History({ summaries }: { summaries: Summary[] }) {
           ))}
         </ol>
       )}
-      <p className="note">“Not taking tasks” is listed only when the contract itself refused a test task at that time. Quiet hours do not count. “None finishing” needs 20 or more tasks in a row with no result. We do not know the reasons for a stop: ask Primus.</p>
+      <p className="note">“Not taking tasks” is listed only when the contract itself refused a test task at that time. Quiet hours do not count. “None finishing” needs 20 or more tasks in a row, from at least two wallets and over at least half an hour, with no result. We do not know the reasons for a stop: ask Primus.</p>
     </section>
   );
 }

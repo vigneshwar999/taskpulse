@@ -1,5 +1,5 @@
 import { CHAINS, MAX_LOG_RANGE, blockTime, events, headBlock, wouldAccept, type ChainKey } from "./chain.ts";
-import { MIN_SAMPLE, applyEvents, isSettled, type Task } from "./model.ts";
+import { MIN_SAMPLE, applyEvents, isSettled, pointsAtNetwork, type Task } from "./model.ts";
 
 export type State = "working" | "refusing" | "not-finishing" | "quiet" | "unknown";
 
@@ -11,6 +11,8 @@ export interface Recent {
   waiting: number;
   /** Tasks at the newest end with no result among them. */
   missedInARow: number;
+  /** Whether those misses are enough to point at the network rather than one sender. */
+  stopped: boolean;
 }
 
 export interface LiveStatus {
@@ -25,18 +27,20 @@ export interface LiveStatus {
 export function summarise(tasks: Task[], since: number, now: number): Recent {
   const settled = tasks.filter((t) => isSettled(t, now)).sort((a, b) => b.sent - a.sent);
   const first = settled.findIndex((t) => t.done);
+  const missed = first < 0 ? settled : settled.slice(0, first);
   return {
     since,
     sent: settled.length,
     finished: settled.filter((t) => t.done).length,
     waiting: tasks.length - settled.length,
-    missedInARow: first < 0 ? settled.length : first,
+    missedInARow: missed.length,
+    stopped: pointsAtNetwork(missed),
   };
 }
 
 export function decide(accepts: boolean, r: Recent): State {
   if (!accepts) return "refusing";
-  if (r.missedInARow >= MIN_SAMPLE) return "not-finishing";
+  if (r.stopped) return "not-finishing";
   return r.finished > 0 ? "working" : "quiet";
 }
 
