@@ -70,7 +70,7 @@ describe("no results", () => {
     const good = steady(T0, T0 + 3600, 60);
     const later = T0 + 20_000;
     expect(findNoResults([...good, ...steady(T0 + 3600, T0 + 3600 + 19 * 100, 100, false)], later)).toEqual([]);
-    expect(findNoResults([...good, ...steady(T0 + 3600, T0 + 3600 + 20 * 100, 100, false)], later)).toEqual([{ kind: "no-results", from: T0 + 3560, to: null, tasks: 20 }]);
+    expect(findNoResults([...good, ...steady(T0 + 3600, T0 + 3600 + 20 * 100, 100, false)], later)).toEqual([{ kind: "no-results", from: T0 + 3560, to: null, tasks: 20, wallets: 2 }]);
   });
   it("does not blame Primus for one wallet", () => {
     const one = steady(T0 + 3600, T0 + 9600, 60, false).map((x) => ({ ...x, who: "0xaa01" }));

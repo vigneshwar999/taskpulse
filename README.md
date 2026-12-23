@@ -12,7 +12,7 @@ An unofficial community tool for people who use [Primus](https://primuslabs.xyz/
 |---|---|
 | **Live status** | Asks Primus's task contract, from your browser, whether it would take a new task, then checks whether recent tasks are finishing. Base and Base Sepolia. |
 | **Which tasks finish** | Finish rate and usual time for each points task, over 7 days or 24 hours. |
-| **Your tasks** | Paste an address: what finished, what did not, which fee is waiting, and which tasks are left. |
+| **Your tasks** | Paste an address: what finished, what did not, which fee is waiting, and which tasks are left. Save a picture to share: it carries counts only, with no address and no app names. |
 | **Status history** | Every stop found since records begin, with its start time. |
 | **For builders** | A status feed (`/api/status`) and a badge (`/badge/base.svg`), so an app can warn its users before they pay a fee. |
 

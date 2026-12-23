@@ -1,9 +1,10 @@
 import type { ChainKey } from "../lib/chain.ts";
 import type { Summary } from "../lib/model.ts";
-import { CHAIN_NAME, day, duration, moment, num } from "../lib/words.ts";
+import type { Live } from "../lib/useLive.ts";
+import { CHAIN_NAME, day, duration, endedSince, moment, num } from "../lib/words.ts";
 
-export function History({ summaries }: { summaries: Summary[] }) {
-  const rows = summaries.flatMap((s) => s.stops.map((x) => ({ ...x, chain: s.chain as ChainKey, end: x.to ?? s.coverage.to }))).sort((a, b) => b.from - a.from);
+export function History({ summaries, live }: { summaries: Summary[]; live: Live }) {
+  const rows = summaries.flatMap((s) => s.stops.map((x) => ({ ...x, chain: s.chain as ChainKey, end: x.to ?? s.coverage.to, over: endedSince(x, live[s.chain]) }))).sort((a, b) => b.from - a.from);
   const from = Math.max(...summaries.map((s) => s.coverage.from));
   return (
     <section id="history" className="wrap block">
@@ -16,9 +17,9 @@ export function History({ summaries }: { summaries: Summary[] }) {
           {rows.map((r) => (
             <li key={`${r.chain}${r.kind}${r.from}`}>
               <b>{r.kind === "refusing" ? "Not taking tasks" : "Taking tasks, none finishing"}</b>
-              <span>{CHAIN_NAME[r.chain]}{r.kind === "no-results" && `, ${num(r.tasks)} tasks without a result`}</span>
-              <span>{moment(r.from)} {r.to ? `to ${moment(r.to)}` : "until now"}</span>
-              <strong>{r.to ? duration(r.to - r.from) : `${duration(r.end - r.from)}, still going`}</strong>
+              <span>{CHAIN_NAME[r.chain]}{r.kind === "no-results" && `, ${num(r.tasks)} tasks${r.wallets ? ` from ${num(r.wallets)} wallets` : ""} without a result`}</span>
+              <span>{moment(r.from)} {r.to ? `to ${moment(r.to)}` : r.over ? "" : "until now"}</span>
+              <strong>{r.to ? duration(r.to - r.from) : r.over ? "Over. End time is being confirmed" : `${duration(r.end - r.from)}, still going`}</strong>
             </li>
           ))}
         </ol>

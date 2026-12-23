@@ -100,8 +100,9 @@ export interface Stop {
   from: number;
   /** null while it is still going on. */
   to: number | null;
-  /** no-results only: tasks sent in that time, none finished. */
+  /** no-results only: tasks sent in that time, none finished, and how many wallets sent them. */
   tasks: number;
+  wallets: number;
 }
 
 /** A long silence. On its own it proves nothing: the contract must be asked whether it was refusing. */
@@ -157,7 +158,8 @@ export function findNoResults(tasks: Task[], now: number): Stop[] {
     const lo = upper(failed, a);
     const hi = upper(failed, next === undefined ? now : next - 1);
     const n = hi - lo;
-    if (pointsAtNetwork(missed.slice(lo, hi))) out.push({ kind: "no-results", from: a, to: next ?? null, tasks: n });
+    const run = missed.slice(lo, hi);
+    if (pointsAtNetwork(run)) out.push({ kind: "no-results", from: a, to: next ?? null, tasks: n, wallets: new Set(run.map((t) => t.who)).size });
   }
   return out;
 }

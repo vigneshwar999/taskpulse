@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { decodeFunctionResult, encodeFunctionData, type Hex } from "viem";
 import { CHAINS, TASK_ABI, batchCall } from "../lib/chain.ts";
 import { loadSummary, loadWallet } from "../lib/data.ts";
 import { MIN_SAMPLE, outcome, type Outcome, type Summary, type Task } from "../lib/model.ts";
 import { NAMED_TYPES, STATE_TITLE, day, eth, inline, isAddress, moment, num, percent, seconds, taskName } from "../lib/words.ts";
 import { liveStatus, type LiveStatus } from "../lib/status.ts";
+import { Band } from "./Band.tsx";
+import { ShareCard, type Card } from "./ShareCard.tsx";
 import { WalletForm } from "./WalletForm.tsx";
 
 interface Found {
@@ -79,12 +81,7 @@ export function Wallet() {
 
   return (
     <>
-      <section className="ask first">
-        <div className="wrap">
-          <h1>Your Primus tasks</h1>
-          <WalletForm value={address} onGo={go} />
-        </div>
-      </section>
+      <Band title="Your Primus tasks"><WalletForm value={address} onGo={go} /></Band>
       <div className="wrap block" aria-live="polite">
         {state === "idle" && <p>Enter an address to see its tasks, which ones finished, and any fee waiting to be returned.</p>}
         {state === "loading" && <p role="status">Reading the blockchain…</p>}
@@ -109,6 +106,7 @@ function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; sho
   const have = list.filter((t) => t.state === 2);
   const recent = [...f.tasks].sort((a, b) => b.sent - a.sent);
   const shown = all ? recent : recent.slice(0, 12);
+  const card = useMemo<Card>(() => ({ done, sent: f.tasks.length, types: have.length, allTypes: NAMED_TYPES.length, since, date: day(now) }), [done, f.tasks.length, have.length, since, now]);
 
   return (
     <>
@@ -142,6 +140,8 @@ function Result({ f, all, showAll, copied, copy }: { f: Found; all: boolean; sho
           {have.length > 0 && <p className="note"><b>Finished:</b> {have.map((t) => inline(t.type)).join(", ")}.</p>}
         </section>
       )}
+
+      {f.finishedEver && have.length > 0 && <ShareCard card={card} />}
 
       {f.tasks.length > 0 && (
         <section className="sub">

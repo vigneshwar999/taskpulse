@@ -37,7 +37,7 @@ export async function confirmRefusals(tasks: Task[], from: number, now: number, 
       }
       const start = known ? known.from : await flip(ask, a, m, true);
       const still = !(await ask.accepts(z));
-      stops.push({ kind: "refusing", from: start, to: still ? g.to : await flip(ask, m, z, false), tasks: 0 });
+      stops.push({ kind: "refusing", from: start, to: still ? g.to : await flip(ask, m, z, false), tasks: 0, wallets: 0 });
     } catch {
       if (known) stops.push({ ...known, to: g.to });
       else unchecked.push(g.from);

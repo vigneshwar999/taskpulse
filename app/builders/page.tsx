@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Band } from "../../components/Band.tsx";
 import { Copy } from "../../components/Copy.tsx";
 import { CHAINS, CHAIN_KEYS } from "../../lib/chain.ts";
 import { DATA_URL } from "../../lib/data.ts";
@@ -17,16 +18,17 @@ const STATES: [string, string][] = [
 
 export default function Builders() {
   return (
+    <>
+    <Band title="Tell your users when it’s not your fault">
+      <p>If your app uses Primus, a stop on the network looks like a bug in your app. Check first, and say so. The badge and the feed are free, need no key, and refresh every minute.</p>
+    </Band>
     <div className="wrap block prose">
-      <h1>Tell your users when it’s not your fault</h1>
-      <p>If your app uses Primus, a stop on the network looks like a bug in your app. Check first, and say so. Both of these are free, need no key, and refresh every minute.</p>
-
       <h2>Badge</h2>
       <p className="badges">{CHAIN_KEYS.map((k) => <img key={k} src={`/badge/${k}.svg`} alt={`Primus status on ${CHAINS[k].name}`} height={22} />)}</p>
-      <Copy text={`[![Primus on Base Sepolia](${site}/badge/base-sepolia.svg)](${site})`} />
+      <Copy site={site} text={`[![Primus on Base Sepolia](SITE/badge/base-sepolia.svg)](SITE)`} />
 
       <h2>Status feed</h2>
-      <Copy text={`const res = await fetch("${site}/api/status");
+      <Copy site={site} text={`const res = await fetch("SITE/api/status");
 const status = await res.json();
 
 if (status["base-sepolia"].state !== "working") {
@@ -50,5 +52,6 @@ if (status["base-sepolia"].state !== "working") {
         <li>Task names were read from the Primus points site on 23 December 2026. New types show as unnamed until added.</li>
       </ul>
     </div>
+    </>
   );
 }

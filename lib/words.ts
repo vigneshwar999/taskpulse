@@ -43,6 +43,12 @@ export function openStop(state: State, s: Summary | null): Stop | null {
   return (kind && s?.stops.find((x) => x.kind === kind && x.to === null)) || null;
 }
 
+/** The records can be half an hour behind the live check. When they disagree, the live check wins. */
+export function endedSince(stop: Stop, live: LiveStatus | undefined): boolean {
+  if (stop.to !== null || !live || live.state === "unknown") return false;
+  return stop.kind === "refusing" ? live.accepts === true : (live.recent?.finished ?? 0) > 0 && live.state === "working";
+}
+
 export function explain(s: LiveStatus): string {
   const r = s.recent;
   const span = r ? duration(s.checkedAt - r.since) : "";

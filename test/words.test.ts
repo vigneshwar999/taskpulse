@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duration, eth, inline, isAddress, percent, seconds, taskName } from "../lib/words.ts";
+import { duration, endedSince, eth, inline, isAddress, percent, seconds, taskName } from "../lib/words.ts";
 import { TASK_ABI } from "../lib/chain.ts";
 import { decodeFunctionResult, encodeAbiParameters, toEventSelector } from "viem";
 
@@ -24,5 +24,21 @@ describe("contract format", () => {
     const row = { attestor: a, taskId: `0x${"22".repeat(32)}` as const, attestation: { recipient: a, request: [{ url: "u", header: "", method: "GET", body: "" }], responseResolve: [{ items: [{ keyName: "k", parseType: "", parsePath: "$.k" }] }], data: "{}", attConditions: "", timestamp: 1n, additionParams: "" } };
     const data = encodeAbiParameters(fn.outputs as never, [[row]] as never);
     expect(decodeFunctionResult({ abi: TASK_ABI, functionName: "queryRecipientTaskResults", data })).toHaveLength(1);
+  });
+});
+
+describe("records behind the live check", () => {
+  const stop = (kind: "refusing" | "no-results", to: number | null = null) => ({ kind, from: 1, to, tasks: 0, wallets: 0 });
+  const live = (state: "working" | "refusing" | "not-finishing" | "quiet" | "unknown", accepts: boolean | null, finished = 0) => ({ chain: "base" as const, state, accepts, checkedAt: 9, reason: "", recent: { since: 1, sent: 30, finished, waiting: 0, missedInARow: 0, stopped: false } });
+  it("calls a refusal over once the contract accepts again", () => {
+    expect(endedSince(stop("refusing"), live("quiet", true))).toBe(true);
+    expect(endedSince(stop("refusing"), live("refusing", false))).toBe(false);
+  });
+  it("calls a no-results stop over only when tasks finish", () => {
+    expect(endedSince(stop("no-results"), live("working", true, 5))).toBe(true);
+    expect(endedSince(stop("no-results"), live("quiet", true))).toBe(false);
+  });
+  it("changes nothing when the live check failed or the stop is already closed", () => {
+    expect([endedSince(stop("refusing"), live("unknown", null)), endedSince(stop("refusing"), undefined), endedSince(stop("refusing", 5), live("working", true, 5))]).toEqual([false, false, false]);
   });
 });

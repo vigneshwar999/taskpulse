@@ -24,20 +24,20 @@ describe("a refusal, then recovery", () => {
 
   it("opens at the exact second, stays open, then closes", async () => {
     const during = await confirmRefusals(before, T0, stopAt + 7200, null, chain(stopAt, backAt));
-    expect(during.stops).toEqual([{ kind: "refusing", from: stopAt, to: null, tasks: 0 }]);
+    expect(during.stops).toEqual([{ kind: "refusing", from: stopAt, to: null, tasks: 0, wallets: 0 }]);
 
     // Back, but nobody has sent a task yet.
     const back = await confirmRefusals(before, T0, backAt + 600, during, chain(stopAt, backAt));
-    expect(back.stops).toEqual([{ kind: "refusing", from: stopAt, to: backAt, tasks: 0 }]);
+    expect(back.stops).toEqual([{ kind: "refusing", from: stopAt, to: backAt, tasks: 0, wallets: 0 }]);
 
     // Tasks flow again: still one closed stop.
     const later = await confirmRefusals([...before, ...steady(backAt + 900, backAt + DAY)], T0, backAt + DAY, back, chain(stopAt, backAt));
     expect(later.stops).toEqual(back.stops);
   });
   it("closes a stop when tasks resumed between two runs", async () => {
-    const during = { stops: [{ kind: "refusing" as const, from: stopAt, to: null, tasks: 0 }], quiet: [] };
+    const during = { stops: [{ kind: "refusing" as const, from: stopAt, to: null, tasks: 0, wallets: 0 }], quiet: [] };
     const r = await confirmRefusals([...before, ...steady(backAt + 900, backAt + DAY)], T0, backAt + DAY, during, chain(stopAt, backAt));
-    expect(r.stops).toEqual([{ kind: "refusing", from: stopAt, to: backAt, tasks: 0 }]);
+    expect(r.stops).toEqual([{ kind: "refusing", from: stopAt, to: backAt, tasks: 0, wallets: 0 }]);
   });
   it("sets aside a silence when the contract was accepting", async () => {
     const r = await confirmRefusals([...before, ...steady(backAt, backAt + DAY)], T0, backAt + DAY, null, chain(0, 0));
@@ -45,7 +45,7 @@ describe("a refusal, then recovery", () => {
   });
   it("keeps a known stop, and invents none, when the chain cannot be read", async () => {
     const broken: Ask = { ...chain(0, 0), blockAt: async () => { throw new Error("pruned"); } };
-    const known = { kind: "refusing" as const, from: stopAt, to: null, tasks: 0 };
+    const known = { kind: "refusing" as const, from: stopAt, to: null, tasks: 0, wallets: 0 };
     expect((await confirmRefusals(before, T0, backAt, { stops: [known], quiet: [] }, broken)).stops).toEqual([known]);
     expect((await confirmRefusals(before, T0, backAt, null, broken)).stops).toEqual([]);
   });
