@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { PageHead } from "../../components/PageHead.tsx";
 import { Copy } from "../../components/Copy.tsx";
 import { CHAINS, CHAIN_KEYS } from "../../lib/chain.ts";
-import { DATA_URL } from "../../lib/data.ts";
 
 export const metadata: Metadata = { title: "For builders", description: "A free status feed and badge for apps built on Primus." };
 
@@ -46,7 +45,7 @@ if (status["base-sepolia"].state !== "working") {
         <li>We read the latest tasks and count which ones have a result. A task has 15 minutes, the contract’s own limit, before it counts as unfinished.</li>
         <li>Task figures come from public records, and are published only when our total equals the contract’s own counter.</li>
       </ol>
-      <p>Contracts: {CHAIN_KEYS.map((k, i) => <span key={k}>{i > 0 && ", "}<a href={`${CHAINS[k].explorer}/address/${CHAINS[k].tasks}`}>{CHAINS[k].name}</a></span>)}. Raw figures: <a href={`${DATA_URL}/base/summary.json`}>summary.json</a>. The file says when it was last refreshed.</p>
+      <p>Contracts: {CHAIN_KEYS.map((k, i) => <span key={k}>{i > 0 && ", "}<a href={`${CHAINS[k].explorer}/address/${CHAINS[k].tasks}`}>{CHAINS[k].name}</a></span>)}. Raw figures: <a href="/api/fresh/base">Base</a>, <a href="/api/fresh/base-sepolia">Base Sepolia</a>. The site brings them up to date when someone visits.</p>
 
       <h2>Limits</h2>
       <ul>

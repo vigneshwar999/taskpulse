@@ -77,7 +77,7 @@ export function byType(tasks: Task[], from: number, to: number, now: number): Ty
       s.secs.push(Math.max(0, t.done - t.sent));
     }
   }
-  return [...m].map(([type, s]) => ({ type, sent: s.sent, finished: s.finished, seconds: median(s.secs), wallets: s.who.size })).sort((a, b) => b.sent - a.sent);
+  return [...m].map(([type, s]) => ({ type, sent: s.sent, finished: s.finished, seconds: median(s.secs), wallets: s.who.size })).sort((a, b) => b.sent - a.sent || (a.type < b.type ? -1 : 1));
 }
 
 /** One row per hour with activity: [hour start, sent, finished]. Waiting tasks are left out. */
@@ -216,7 +216,12 @@ export interface Board {
   types: TypeStat[];
 }
 
+/** Raise this after any change to how the figures are counted, so old and new figures are never mixed. */
+export const DATA_VERSION = 1;
+
 export interface Summary {
+  /** Missing in files written before 24 December 2026. */
+  version?: number;
   chain: ChainKey;
   generatedAt: number;
   coverage: { fromBlock: number; toBlock: number; from: number; to: number };
@@ -256,17 +261,27 @@ export interface Shard {
 
 export const shardOf = (address: string) => address.toLowerCase().slice(-2);
 
-export function toShards(tasks: Iterable<Task>): Map<string, Shard> {
-  const out = new Map<string, Shard>();
+/** Many tasks in the compact file format, oldest first. */
+export function pack(tasks: Iterable<Task>): Shard {
+  const s: Shard = { types: [], wallets: {} };
+  const index = new Map<string, number>();
   for (const t of [...tasks].sort((a, b) => a.sent - b.sent || (a.id < b.id ? -1 : 1))) {
-    const k = shardOf(t.who);
-    let s = out.get(k);
-    if (!s) out.set(k, (s = { types: [], wallets: {} }));
-    let i = s.types.indexOf(t.type);
-    if (i < 0) i = s.types.push(t.type) - 1;
+    let i = index.get(t.type);
+    if (i === undefined) index.set(t.type, (i = s.types.push(t.type) - 1));
     (s.wallets[t.who] ??= []).push([t.id, i, t.sent, t.done, t.returned]);
   }
-  return out;
+  return s;
+}
+
+export function toShards(tasks: Iterable<Task>): Map<string, Shard> {
+  const groups = new Map<string, Task[]>();
+  for (const t of tasks) {
+    const k = shardOf(t.who);
+    const g = groups.get(k);
+    if (g) g.push(t);
+    else groups.set(k, [t]);
+  }
+  return new Map([...groups].map(([k, g]) => [k, pack(g)]));
 }
 
 export function fromShard(s: Shard, only?: string): Task[] {

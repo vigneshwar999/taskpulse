@@ -17,3 +17,6 @@ Thumbs.db
 
 # notes that are not for publishing
 private/
+
+# made by "pnpm collect"; only the data branch has it
+public/data/*/all.json

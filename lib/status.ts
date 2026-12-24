@@ -1,5 +1,5 @@
 import { CHAINS, MAX_LOG_RANGE, blockTime, events, headBlock, wouldAccept, type ChainEvent, type ChainKey } from "./chain.ts";
-import { loadSummary } from "./data.ts";
+import { loadFresh, loadSummary } from "./data.ts";
 import { LOW_RATE, MIN_SAMPLE, TASK_TIMEOUT, applyEvents, isSettled, pointsAtNetwork, strugglingFrom, type Summary, type Task } from "./model.ts";
 
 export type State = "working" | "struggling" | "refusing" | "not-finishing" | "quiet" | "unknown";
@@ -103,7 +103,8 @@ export async function liveStatus(key: ChainKey, origin = ""): Promise<LiveStatus
     }
     let stopOpen = false;
     if (probe.accepts && !results && !recent!.stopped && recent!.missedInARow > 0) {
-      const records = (await loadSummary(key, origin))?.summary ?? null;
+      let records = (await loadSummary(key, origin))?.summary ?? null;
+      if (!records || from - records.coverage.toBlock > MAX_BRIDGE * MAX_LOG_RANGE) records = (await loadFresh(key, origin)) ?? records;
       stopOpen = await stopStillOpen(records, from, (a, b) => events(chain, a, b), clear.get(key));
       if (stopOpen) clear.set(key, head.number);
     }

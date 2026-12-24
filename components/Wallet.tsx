@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { decodeFunctionResult, encodeFunctionData, type Hex } from "viem";
 import { CHAINS, TASK_ABI, batchCall } from "../lib/chain.ts";
-import { loadSummary, loadWallet } from "../lib/data.ts";
+import { loadChanges, loadSummary, loadWallet, withChanges } from "../lib/data.ts";
 import { MIN_SAMPLE, outcome, type Outcome, type Summary, type Task } from "../lib/model.ts";
 import { NAMED_TYPES, STATE_TITLE, day, eth, inline, isAddress, moment, num, percent, seconds, taskName } from "../lib/words.ts";
 import type { State } from "../lib/status.ts";
@@ -29,10 +29,12 @@ async function find(address: string): Promise<Found | null> {
     encodeFunctionData({ abi: TASK_ABI, functionName: "queryBalance", args: [who, 0] }),
     ...NAMED_TYPES.map((t) => encodeFunctionData({ abi: TASK_ABI, functionName: "queryRecipientTaskResults", args: [who, t, 0n, 1n] })),
   ];
-  const [tasks, testTasks, raw] = await Promise.all([
+  const [tasks, testTasks, raw, recent, recentTest] = await Promise.all([
     loadWallet("base", base.base, address),
     test ? loadWallet("base-sepolia", test.base, address) : null,
     batchCall(CHAINS.base, calls).catch(() => null),
+    loadChanges("base"),
+    loadChanges("base-sepolia"),
   ]);
   if (!tasks) return null;
   let fee: Found["fee"] = null;
@@ -45,7 +47,9 @@ async function find(address: string): Promise<Found | null> {
   if (raw && raw.slice(1).every(Boolean)) {
     finishedEver = new Set(NAMED_TYPES.filter((_, i) => decodeFunctionResult({ abi: TASK_ABI, functionName: "queryRecipientTaskResults", data: raw[i + 1]! }).length > 0));
   }
-  return { summary: base.summary, tasks, test: testTasks ?? [], finishedEver, fee };
+  const list = withChanges({ summary: base.summary, tasks }, recent, address);
+  const testList = test ? withChanges({ summary: test.summary, tasks: testTasks ?? [] }, recentTest, address).tasks : [];
+  return { ...list, test: testList, finishedEver, fee };
 }
 
 const LABEL: Record<Outcome, string> = { finished: "Finished", waiting: "Waiting", unfinished: "Not finished, fee waiting", "fee-returned": "Not finished, fee returned" };

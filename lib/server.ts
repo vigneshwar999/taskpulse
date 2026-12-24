@@ -1,5 +1,5 @@
 import { CHAINS, type ChainKey } from "./chain.ts";
-import { loadSummary } from "./data.ts";
+import { loadFresh, loadSummary } from "./data.ts";
 import { liveStatus } from "./status.ts";
 import { STATE_SHORT, openStop } from "./words.ts";
 
@@ -8,7 +8,9 @@ export const CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=120
 
 export async function report(key: ChainKey, origin: string) {
   const [live, data] = await Promise.all([liveStatus(key, origin), loadSummary(key, origin)]);
-  const stop = openStop(live.state, data?.summary ?? null);
+  let stop = openStop(live.state, data?.summary ?? null);
+  // A stop newer than the published files is only in the fresh ones.
+  if (!stop && (live.state === "refusing" || live.state === "not-finishing")) stop = openStop(live.state, await loadFresh(key, origin));
   const iso = (t: number) => new Date(t * 1000).toISOString();
   return {
     network: CHAINS[key].name,
